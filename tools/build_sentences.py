@@ -6,6 +6,7 @@ recognised words, corrected and punctuated by an AI pass (--ai).
 
   python3 build_sentences.py --asr asr.en.json3 [--text captions.vtt] [--ai ai.json] out.csv
   python3 build_sentences.py --asr asr.en.json3 --dump words.txt     # numbered words for the AI pass
+  python3 build_sentences.py --asr ... [--text ...] [--ai ai.json]   # no out.csv: print sentences with word numbers
 
 ai.json (all keys optional, indices are word numbers from --dump):
   {"fix": {"41": "Nikolai"},          # replace a word
@@ -185,7 +186,7 @@ def build(tokens, times, breaks=None, add=(), remove=()):
         if n + 1 < len(groups):
             e = min(e, times[groups[n + 1][0]][0] - 0.03)
         e = max(e, s + 0.4)
-        sents.append({'s': max(0, s), 'e': e, 'last': times[g[-1]][1],
+        sents.append({'s': max(0, s), 'e': e, 'last': times[g[-1]][1], 'a': g[0], 'b': g[-1],
                       't': ' '.join(tokens[i] for i in g)})
     return sents
 
@@ -234,6 +235,10 @@ def main():
     if mode != 'caption text + word timing':  # recognised words have no capitals of their own
         for x in sents:
             x['t'] = x['t'][:1].upper() + x['t'][1:]
+    if not a.out:
+        for x in sents:
+            print(f"{x['a']}-{x['b']} ({x['b'] - x['a'] + 1}w {x['s']:.1f}s): {x['t']}")
+        return
     with open(a.out, 'w', newline='', encoding='utf-8') as f:
         w = csv.writer(f)
         w.writerow(['i', 'start_ms', 'end_ms', 'text'])
