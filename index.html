@@ -180,7 +180,7 @@ body.kb .vid,body.kb .modes{display:none}
  </main>
 
  <form class="dict hide" id="dictBar">
-  <textarea id="inp" rows="1" placeholder="Gõ câu bạn nghe được…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Câu bạn nghe được"></textarea>
+  <textarea id="inp" rows="1" placeholder="Gõ câu bạn nghe…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Câu bạn nghe được"></textarea>
   <button type="submit" id="bCheck" class="pri" aria-label="Kiểm tra">✓</button>
   <button type="button" id="bHint">Gợi ý</button>
   <button type="button" id="bShow">Đáp án</button>
@@ -549,7 +549,7 @@ $('urlForm').addEventListener('submit',e=>{e.preventDefault();const id=getId($('
 $('sent').addEventListener('click',e=>{
  const el=e.target.closest('.w[data-i]');const s=S[cur];if(!el||!s||!s.w||$('sent').classList.contains('masked'))return;
  const i=+el.dataset.i,w=s.w[i],nx=s.w[i+1];
- playRange(w[0]/1000-0.06,(nx?nx[0]:w[1]+120)/1000+0.04,1);
+ playRange(w[0]/1000-0.06,(nx?nx[0]-20:w[1]+120)/1000,1);
 });
 $('dictBar').addEventListener('submit',e=>{e.preventDefault();check()});
 $('inp').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();check()}});
