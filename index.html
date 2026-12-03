@@ -140,10 +140,12 @@ body.kb .vid,body.kb .modes{display:none}
  .sheet:not(#listSheet){left:auto;right:16px;bottom:calc(16px + var(--kb,0px));width:420px;border-radius:18px;max-height:min(80vh,calc(var(--vh,100dvh) - 32px))}
  .sent{font-size:28px}
 }
-.iparow{display:flex;gap:8px;align-items:flex-start}
-.iparow .ipa{flex:1}
-.acc{flex:none}
-.acc button{min-height:30px;padding:0 9px;font-size:12px;font-weight:600}
+.iparow{margin-top:2px}
+.iphead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:2px}
+.iphead span{font-size:12px;font-weight:600;color:var(--mut)}
+.acc{padding:2px;border-radius:9px}
+.acc button{min-height:28px;padding:0 10px;font-size:12px;font-weight:600;border-radius:7px}
+.acc button[aria-pressed=true]{background:var(--slate);color:#fff;box-shadow:none}
 .wipa{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:baseline;margin-top:6px}
 .wipa b{font-size:12px;color:var(--mut)}
 .wipa [data-acc]{cursor:pointer}
@@ -185,7 +187,10 @@ body.kb .vid,body.kb .modes{display:none}
  <main id="scroll">
   <div class="card hide" id="card">
    <div class="sent" id="sent"></div>
-   <div class="iparow" id="ipaRow"><div class="seg acc" role="group" aria-label="Giọng phiên âm"><button data-acc="us" aria-pressed="true">US</button><button data-acc="uk" aria-pressed="false">UK</button></div><div class="ipa" id="ipa"></div></div>
+   <div class="iparow" id="ipaRow">
+    <div class="iphead"><span>Phiên âm</span><div class="seg acc" role="group" aria-label="Giọng phiên âm"><button data-acc="uk" aria-pressed="false" title="Giọng Anh (British)">Anh</button><button data-acc="us" aria-pressed="true" title="Giọng Mỹ (American)">Mỹ</button></div></div>
+    <div class="ipa" id="ipa"></div>
+   </div>
    <div class="vi" id="vi"></div>
    <div class="res" id="res" aria-live="polite"></div>
    <div class="notes" id="notes"></div>
