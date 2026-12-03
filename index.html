@@ -140,6 +140,15 @@ body.kb .vid,body.kb .modes{display:none}
  .sheet:not(#listSheet){left:auto;right:16px;bottom:calc(16px + var(--kb,0px));width:420px;border-radius:18px;max-height:min(80vh,calc(var(--vh,100dvh) - 32px))}
  .sent{font-size:28px}
 }
+.iparow{display:flex;gap:8px;align-items:flex-start}
+.iparow .ipa{flex:1}
+.acc{flex:none}
+.acc button{min-height:30px;padding:0 9px;font-size:12px;font-weight:600}
+.wipa{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:baseline;margin-top:6px}
+.wipa b{font-size:12px;color:var(--mut)}
+.wipa [data-acc]{cursor:pointer}
+.wipa .ipa{font-size:18px}
+.wipa .dim{opacity:.6;font-size:16px}
 #wordSheet{max-height:min(62vh,calc(var(--vh,100dvh) - 20px))}
 .sent .w.sel{outline:2px solid var(--slate);outline-offset:1px}
 .wtop{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -176,14 +185,16 @@ body.kb .vid,body.kb .modes{display:none}
  <main id="scroll">
   <div class="card hide" id="card">
    <div class="sent" id="sent"></div>
-   <div class="ipa" id="ipa"></div>
+   <div class="iparow" id="ipaRow"><div class="seg acc" role="group" aria-label="Giọng phiên âm"><button data-acc="us" aria-pressed="true">US</button><button data-acc="uk" aria-pressed="false">UK</button></div><div class="ipa" id="ipa"></div></div>
    <div class="vi" id="vi"></div>
    <div class="res" id="res" aria-live="polite"></div>
    <div class="notes" id="notes"></div>
    <details class="legend" id="legend"><summary>Ký hiệu phát âm</summary><ul>
     <li><b style="color:var(--red)">Chữ đỏ gạch chân</b>: trọng âm chính của cụm; <b>chữ đậm</b>: được nhấn; chữ nhạt: đọc lướt (dạng yếu).</li>
     <li><b class="lk">‿</b> nối âm: phụ âm cuối nối sang nguyên âm đầu từ sau.</li>
-    <li><b>ɾ</b> âm t giữa hai nguyên âm đọc nhanh, gần như “đ” (giọng Mỹ).</li>
+    <li class="lg-us"><b>t̬</b> (giọng Mỹ) âm t giữa hai nguyên âm đọc nhanh, gần như “đ”: water /ˈwɔːt̬ər/.</li>
+    <li class="lg-uk"><b>r‿</b> (giọng Anh) chữ r cuối bình thường không đọc, nhưng được đọc để nối khi từ sau bắt đầu bằng nguyên âm: for example /fər‿ɪɡˈzɑːmpl/.</li>
+    <li>Ký hiệu theo Oxford Learner's Dictionaries: Mỹ /ɜːr ər oʊ ɪr er/, Anh /ɜː ə əʊ ɪə eə ɒ/.</li>
     <li><b>‿ʲ ‿ʷ</b> chêm âm /j/ hoặc /w/ khi hai nguyên âm gặp nhau.</li>
     <li><b>(t) (d)</b>, chữ mờ: âm t/d cuối thường bị nuốt trước phụ âm.</li>
     <li>Trọng âm và nối âm được dự đoán từ phiên âm và nhịp nói của video.</li>
@@ -233,6 +244,7 @@ body.kb .vid,body.kb .modes{display:none}
  <div class="sb">
   <div class="grp">Hiển thị khi học</div>
   <label class="opt">Phiên âm IPA <input type="checkbox" id="oIpa" checked></label>
+  <label class="opt">Giọng phiên âm &amp; đọc mẫu <select id="oAcc"><option value="us">Mỹ (US)</option><option value="uk">Anh (UK)</option></select></label>
   <label class="opt">Bản dịch tiếng Việt <input type="checkbox" id="oVi" checked></label>
   <label class="opt">Giải thích cụm từ, mẫu câu <input type="checkbox" id="oNotes" checked></label>
   <label class="opt">Trọng âm &amp; nối âm trên chữ <input type="checkbox" id="oStress" checked></label>
@@ -273,12 +285,13 @@ body.kb .vid,body.kb .modes{display:none}
 <section class="sheet" id="wordSheet" aria-label="Tra từ">
  <div class="sh"><h2 id="wHead">–</h2><button class="ic x" data-close aria-label="Đóng">✕</button></div>
  <div class="sb">
-  <div class="wtop"><span class="ptag" id="wPos"></span><span class="ipa" id="wIpa"></span></div>
+  <div class="wtop"><span class="ptag" id="wPos"></span></div>
+  <div class="wipa" id="wIpa"></div>
   <p class="wvi" id="wVi"></p>
   <p class="wen" id="wEn"></p>
   <p class="wform" id="wForm"></p>
   <div class="row"><button id="wPlay">▶ Trong câu</button><button id="wUS" class="tts">Giọng Mỹ</button><button id="wUK" class="tts">Giọng Anh</button></div>
-  <div class="row"><a class="lnk ox" id="wOx" target="_blank" rel="noopener">Oxford Learner's ↗</a><a class="lnk" id="wOxUS" target="_blank" rel="noopener">Oxford Mỹ ↗</a></div>
+  <div class="row"><a class="lnk" id="wOxUK" target="_blank" rel="noopener">Oxford Anh (UK) ↗</a><a class="lnk" id="wOxUS" target="_blank" rel="noopener">Oxford Mỹ (US) ↗</a></div>
   <p class="mut" style="font-size:12px;margin:8px 0 0">Nghĩa và giải thích do AI soạn theo ngữ cảnh video; mở Oxford để xem mục từ đầy đủ.</p>
  </div>
 </section>
@@ -302,7 +315,7 @@ let player=null,ready=false,vid=null,S=[],cur=0,done={},inputs={},marks=[],sheet
 let GL={},wSel=null;
 let stopAt=null,startAt=0,armed=false,loops=0,loopInf=false,laps=0,token=0,playing=false,kIdx=-1;
 const RATES=[0.5,0.75,1,1.25,1.5];
-const P=Object.assign({mode:'study',size:'lg',rate:1,rep:1,loop:false,gap:0.7,auto:true,ipa:true,vi:true,notes:true,stress:true,kara:true},store.get('ytd:prefs')||{});
+const P=Object.assign({acc:'us',mode:'study',size:'lg',rate:1,rep:1,loop:false,gap:0.7,auto:true,ipa:true,vi:true,notes:true,stress:true,kara:true},store.get('ytd:prefs')||{});
 const saveP=()=>store.set('ytd:prefs',P);
 
 /* ---------- viewport: keep the controls above the phone keyboard ---------- */
@@ -487,10 +500,23 @@ function wordsHTML(s,masked){
  return s.w.map((w,i)=>{
   let t=esc(w[2]);
   if(masked)t=esc(w[2].replace(/[\p{L}\p{N}]/gu,'•'));
-  else if(P.stress&&w[5]==='e'){const m=w[2].match(/^(.*[td])([^\p{L}]*)$/iu);if(m)t=esc(m[1].slice(0,-1))+'<span class="fade">'+esc(m[1].slice(-1))+'</span>'+esc(m[2])}
-  const lk=!masked&&P.stress&&'lfjw'.includes(w[5]||'x')&&i<s.w.length-1?'<i class="lk" title="nối âm">‿</i>':' ';
+  const L=(P.acc==='uk'&&w.length>7)?w[7]:w[5];
+  if(masked){}
+  else if(P.stress&&L==='e'){const m=w[2].match(/^(.*[td])([^\p{L}]*)$/iu);if(m)t=esc(m[1].slice(0,-1))+'<span class="fade">'+esc(m[1].slice(-1))+'</span>'+esc(m[2])}
+  const lk=!masked&&P.stress&&'lfjwr'.includes(L||'x')&&i<s.w.length-1?(L==='r'?'<i class="lk" title="nối âm r">ʳ‿</i>':'<i class="lk" title="nối âm">‿</i>'):' ';
   return '<span class="w s'+(w[4]||0)+'" data-i="'+i+'">'+t+'</span>'+(i<s.w.length-1?lk:'');
  }).join('');
+}
+function wIPA(w,acc){return acc==='uk'&&w.length>7?[w[6],w[7]]:[w[3],w[5]]}
+function ipaLine(s,acc){
+ if(!s.w||!s.w.length)return s.ipa||'';
+ const out=[];
+ s.w.forEach((w,n)=>{
+  let [ipa,lk]=wIPA(w,acc);ipa=ipa||'…';if(!P.stress)lk='';
+  if(lk==='f')ipa=ipa.replace(/t$/,'t̬');else if(lk==='e')ipa=ipa.slice(0,-1)+'('+ipa.slice(-1)+')';else if(lk==='r')ipa+='r';
+  out.push(ipa);if(n<s.w.length-1)out.push({l:'‿',f:'‿',r:'‿',j:'‿ʲ',w:'‿ʷ'}[lk]||' ');
+ });
+ return '/'+out.join('')+'/';
 }
 function renderCard(keepRes){
  const s=S[cur];
@@ -503,9 +529,12 @@ function renderCard(keepRes){
  const se=$('sent');se.innerHTML=wordsHTML(s,!open);
  se.classList.toggle('masked',!open);se.classList.toggle('stress',P.stress&&open);
  kIdx=-2;
- let ipa=s.ipa||'';
- if(ipa&&!P.stress)ipa=ipa.replace(/‿[ʲʷ]?/g,' ');
+ let ipa=ipaLine(s,P.acc);
  $('ipa').textContent=open&&P.ipa?ipa:'';
+ $('ipaRow').classList.toggle('hide',!(open&&P.ipa&&ipa));
+ document.querySelectorAll('.acc button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.acc===P.acc));
+ document.querySelectorAll('.lg-us').forEach(e=>e.classList.toggle('hide',P.acc!=='us'));
+ document.querySelectorAll('.lg-uk').forEach(e=>e.classList.toggle('hide',P.acc!=='uk'));
  $('vi').textContent=open&&P.vi?(s.vi||''):'';
  let nh='';
  if(open&&P.notes&&s.n){
@@ -534,7 +563,7 @@ function renderMode(){
  $('dictBar').classList.toggle('hide',!d||!S.length);
  const lab={lg:'▣ Lớn',sm:'▫ Nhỏ',off:'♪ Ẩn'};$('bVid').textContent=lab[P.size];
  $('vbox').dataset.size=document.body.classList.contains('kb')?'off':P.size;
- $('oIpa').checked=P.ipa;$('oVi').checked=P.vi;$('oNotes').checked=P.notes;$('oStress').checked=P.stress;$('oKara').checked=P.kara;
+ $('oIpa').checked=P.ipa;$('oAcc').value=P.acc;$('oVi').checked=P.vi;$('oNotes').checked=P.notes;$('oStress').checked=P.stress;$('oKara').checked=P.kara;
  $('rep').value=String(P.rep);$('gap').value=String(P.gap);$('autoNext').checked=P.auto;applyRate();
  $('bLoop').classList.toggle('on',P.loop);$('bLoop').setAttribute('aria-pressed',P.loop);
 }
@@ -621,20 +650,26 @@ function lookup(form,ipaHere,i){
  wSel={lemma,form:bare(form),i};
  $('wHead').textContent=lemma;
  $('wPos').textContent=g?g[1]:'';$('wPos').classList.toggle('hide',!g);
- $('wIpa').textContent=g&&g[4]?'/'+g[4]+'/':(ipaHere?'/'+ipaHere+'/':'');
+ const us=g?g[4]:(ipaHere&&ipaHere[0])||'',uk=g?(g[5]||''):(ipaHere&&ipaHere[1])||'';
+ const rows=[['us','Mỹ',us],['uk','Anh',uk]].filter(r=>r[2]);if(P.acc==='uk')rows.reverse();
+ $('wIpa').innerHTML=rows.map((r,n)=>'<b data-acc="'+r[0]+'">'+r[1]+'</b><span class="ipa'+(n?' dim':'')+'" data-acc="'+r[0]+'">/'+esc(r[2])+'/</span>').join('');
  $('wVi').textContent=g?g[2]:'';
  $('wEn').textContent=g?g[3]:'Từ chức năng hoặc tên riêng: chưa có giải thích soạn sẵn.';
- $('wForm').textContent=ipaHere&&(!g||normW(lemma)!==k||g[4]!==ipaHere)?'Trong câu: '+bare(form)+'  /'+ipaHere+'/':'';
+ const here=ipaHere?(P.acc==='uk'?ipaHere[1]:ipaHere[0]):'',dict=P.acc==='uk'?uk:us;
+ $('wForm').textContent=here&&here!==dict?'Trong câu: '+bare(form)+'  /'+here+'/':'';
  const q=encodeURIComponent(lemma.toLowerCase());
- $('wOx').href='https://www.oxfordlearnersdictionaries.com/search/english/?q='+q;
+ $('wOxUK').href='https://www.oxfordlearnersdictionaries.com/search/english/?q='+q;
  $('wOxUS').href='https://www.oxfordlearnersdictionaries.com/search/american_english/?q='+q;
+ $('wOxUK').classList.toggle('ox',P.acc==='uk');$('wOxUS').classList.toggle('ox',P.acc!=='uk');
+ const lks=$('wOxUK').parentNode;if(P.acc==='uk')lks.prepend($('wOxUK'));else lks.prepend($('wOxUS'));
+ const tt=lks.previousElementSibling;if(P.acc==='uk')tt.insertBefore($('wUK'),$('wUS'));else tt.insertBefore($('wUS'),$('wUK'));
  $('wPlay').classList.toggle('hide',i==null);
  if(!$('wordSheet').classList.contains('open'))openSheet('wordSheet');
 }
 $('sent').addEventListener('click',e=>{
  const el=e.target.closest('.w');const s=S[cur];if(!el||!s||$('sent').classList.contains('masked'))return;
  document.querySelectorAll('#sent .w.sel').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');
- if(el.dataset.i!=null&&s.w){const i=+el.dataset.i;playWord(i);lookup(s.w[i][2],s.w[i][3],i)}
+ if(el.dataset.i!=null&&s.w){const i=+el.dataset.i,w=s.w[i];playWord(i);lookup(w[2],[w[3],w.length>7?w[6]:''],i)}
  else lookup(el.dataset.t||el.textContent,'',null);
 });
 const voices=()=>('speechSynthesis' in window)?speechSynthesis.getVoices():[];
@@ -657,6 +692,10 @@ $('bHint').addEventListener('click',hint);
 $('bShow').addEventListener('click',()=>{shown[cur]=1;renderCard(true);$('res').innerHTML='<span class="m" style="letter-spacing:0">Đã xem đáp án</span>'});
 for(const [id,k] of [['oIpa','ipa'],['oVi','vi'],['oNotes','notes'],['oStress','stress'],['oKara','kara']])$(id).addEventListener('change',()=>{P[k]=$(id).checked;saveP();renderCard(true)});
 $('rep').addEventListener('change',()=>{P.rep=+$('rep').value;saveP()});
+function setAcc(a){P.acc=a;saveP();$('oAcc').value=a;renderCard(true);if(wSel&&$('wordSheet').classList.contains('open')){const s=S[cur],w=s&&s.w&&wSel.i!=null?s.w[wSel.i]:null;lookup(w?w[2]:wSel.form,w?[w[3],w.length>7?w[6]:'']:null,wSel.i)}}
+document.querySelectorAll('.acc button').forEach(b=>b.addEventListener('click',()=>setAcc(b.dataset.acc)));
+$('wIpa').addEventListener('click',e=>{const el=e.target.closest('[data-acc]');if(el&&el.dataset.acc!==P.acc)setAcc(el.dataset.acc)});
+$('oAcc').addEventListener('change',()=>setAcc($('oAcc').value));
 $('autoNext').addEventListener('change',()=>{P.auto=$('autoNext').checked;saveP()});
 document.querySelectorAll('[data-nud]').forEach(b=>b.addEventListener('click',()=>{
  const s=S[cur];if(!s)return;const [w,d]=b.dataset.nud.split(',');
