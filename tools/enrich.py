@@ -12,6 +12,11 @@ CSV columns: i, start_ms, end_ms, text, words, ipa, vi, notes
     stress: 0 weak/function word, 1 stressed, 2 main stress of the phrase
     link (to the next word): "" none, "l" consonant→vowel, "f" flap t, "j"/"w" glide, "e" t/d may drop
   vi is left empty: the Apps Script fills it with Google Translate on first read.
+
+gloss.json (AI pass, keys are lower-case word forms as they appear in the video):
+  {"considered": ["consider", "v", "cân nhắc, suy nghĩ kỹ", "to think carefully about something"]}
+Each entry is stored once, in notes.g of the first sentence that uses the form, with the
+dictionary IPA of the headword added: notes.g[form] = [lemma, pos, vi, en, ipa].
 """
 import argparse
 import csv
@@ -187,12 +192,15 @@ def main():
     ap.add_argument('--text')
     ap.add_argument('--ai')
     ap.add_argument('--notes')
+    ap.add_argument('--gloss')
     ap.add_argument('out')
     a = ap.parse_args()
     words = bs.read_asr(a.asr)
     ai = json.load(open(a.ai, encoding='utf-8')) if a.ai else {}
     notes = json.load(open(a.notes, encoding='utf-8')) if a.notes else {}
     extra = {bs.norm(k): v for k, v in notes.get('ipa', {}).items()}
+    gloss = {bs.norm(k): v for k, v in json.load(open(a.gloss, encoding='utf-8')).items()} if a.gloss else {}
+    placed, nog = set(), set()
     text = bs.read_text(a.text) if a.text else None
     if text and bs.has_punct(text):
         tokens = text
@@ -217,11 +225,27 @@ def main():
             missing |= {w['k'] for w in ws if not w['ipa'] and w['k']}
             text = s['t'] if (text and bs.has_punct(text)) else s['t'][:1].upper() + s['t'][1:]
             wj = [[round(w['s'] * 1000), round(w['e'] * 1000), w['t'], w['ipa'], w['st'], w['link']] for w in ws]
-            nt = notes.get('s', {}).get(str(n))
+            nt = dict(notes.get('s', {}).get(str(n)) or {})
+            g = {}
+            for w in ws:
+                k = w['k']
+                if not k or k in placed:
+                    continue
+                if k in gloss:
+                    lemma, pos, vi, en = gloss[k][:4]
+                    lph, lfix = phones(lemma, extra)
+                    g[k] = [lemma, pos, vi, en, lfix or (to_ipa(lph) if lph else w['ipa'])]
+                    placed.add(k)
+                elif gloss:
+                    nog.add(k)
+            if g:
+                nt['g'] = g
             wr.writerow([n, round(s['s'] * 1000), round(s['e'] * 1000), text,
                          json.dumps(wj, ensure_ascii=False, separators=(',', ':')),
                          sentence_ipa(ws), '', json.dumps(nt, ensure_ascii=False) if nt else ''])
     print(f'{len(sents)} sentences, words matched {cover:.0%}; no IPA for: {", ".join(sorted(missing)) or "none"}')
+    if gloss:
+        print(f'glossary: {len(placed)} word forms placed; without entry: {len(nog)} (function words, names)')
 
 
 if __name__ == '__main__':

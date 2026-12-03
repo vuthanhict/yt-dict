@@ -133,6 +133,16 @@ body.kb .vid,body.kb .modes{display:none}
  .sheet:not(#listSheet){left:auto;right:16px;bottom:16px;width:420px;border-radius:18px;max-height:80vh}
  .sent{font-size:28px}
 }
+#wordSheet{max-height:62vh}
+.sent .w.sel{outline:2px solid var(--slate);outline-offset:1px}
+.wtop{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.wtop .ptag{font-size:13px;font-weight:600;color:#fff;background:var(--slate);border-radius:6px;padding:1px 7px}
+.wtop .ipa{font-size:18px}
+.wvi{font-size:18px;font-weight:600;margin:10px 0 4px}
+.wen{margin:0 0 6px;color:var(--mut)}
+.wform{font-size:14px;color:var(--mut);margin:0 0 8px}
+.lnk{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;color:var(--ink);text-decoration:none;background:var(--card);font-size:15px}
+.lnk.ox{background:#0b3a63;border-color:#0b3a63;color:#fff;font-weight:600}
 @media (hover:none){.kbd{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -250,6 +260,18 @@ body.kb .vid,body.kb .modes{display:none}
   <p class="mut kbd" style="font-size:13px;margin-top:14px">Phím tắt: Ctrl nghe lại · Enter kiểm tra · Alt+←/→ đổi câu · Alt+H gợi ý</p>
  </div>
 </section>
+<section class="sheet" id="wordSheet" aria-label="Tra từ">
+ <div class="sh"><h2 id="wHead">–</h2><button class="ic x" data-close aria-label="Đóng">✕</button></div>
+ <div class="sb">
+  <div class="wtop"><span class="ptag" id="wPos"></span><span class="ipa" id="wIpa"></span></div>
+  <p class="wvi" id="wVi"></p>
+  <p class="wen" id="wEn"></p>
+  <p class="wform" id="wForm"></p>
+  <div class="row"><button id="wPlay">▶ Trong câu</button><button id="wUS" class="tts">Giọng Mỹ</button><button id="wUK" class="tts">Giọng Anh</button></div>
+  <div class="row"><a class="lnk ox" id="wOx" target="_blank" rel="noopener">Oxford Learner's ↗</a><a class="lnk" id="wOxUS" target="_blank" rel="noopener">Oxford Mỹ ↗</a></div>
+  <p class="mut" style="font-size:12px;margin:8px 0 0">Nghĩa và giải thích do AI soạn theo ngữ cảnh video; mở Oxford để xem mục từ đầy đủ.</p>
+ </div>
+</section>
 <div class="scrim" id="scrim"></div>
 
 <script>
@@ -263,6 +285,7 @@ const wide=()=>innerWidth>=900;
 
 /* ---------- state ---------- */
 let player=null,ready=false,vid=null,S=[],cur=0,done={},inputs={},marks=[],sheetSig=null,shown={};
+let GL={},wSel=null;
 let stopAt=null,startAt=0,armed=false,loops=0,token=0,playing=false,kIdx=-1;
 const RATES=[0.5,0.75,0.9,1,1.25];
 const P=Object.assign({mode:'study',size:'lg',rate:1,rep:1,auto:true,ipa:true,vi:true,notes:true,stress:true,kara:true},store.get('ytd:prefs')||{});
@@ -425,7 +448,7 @@ function hint(){
 /* ---------- rendering ---------- */
 function wordsHTML(s,masked){
  if(!s.w||!s.w.length){
-  return disp(s.t).map(w=>'<span class="w">'+(masked?esc(w.replace(/[\p{L}\p{N}]/gu,'•')):esc(w))+'</span>').join(' ');
+  return disp(s.t).map(w=>'<span class="w" data-t="'+esc(w)+'">'+(masked?esc(w.replace(/[\p{L}\p{N}]/gu,'•')):esc(w))+'</span>').join(' ');
  }
  return s.w.map((w,i)=>{
   let t=esc(w[2]);
@@ -469,7 +492,8 @@ function renderList(){
  const n=Object.keys(done).length;$('progBar').style.width=(S.length?n/S.length*100:0)+'%';
  $('progTxt').textContent=S.length?'Chép đúng '+n+'/'+S.length:'';
 }
-function render(){renderCard();renderList();renderMode()}
+function buildGL(){GL={};S.forEach(s=>{if(s.n&&s.n.g)Object.assign(GL,s.n.g)})}
+function render(){buildGL();renderCard();renderList();renderMode()}
 function renderMode(){
  const d=P.mode==='dict';
  $('mStudy').setAttribute('aria-pressed',!d);$('mDict').setAttribute('aria-pressed',d);
@@ -483,16 +507,17 @@ function go(i,play){
  if(!S.length)return;
  inputs[cur]=$('inp').value;
  cur=Math.max(0,Math.min(S.length-1,i));save();
+ if($('wordSheet').classList.contains('open'))closeSheets();
  renderCard();renderList();$('scroll').scrollTop=0;
  const el=$('list').children[cur];if(el)el.scrollIntoView({block:'nearest'});
  if(play)playSent(cur);
 }
 
 /* ---------- sheets ---------- */
-function openSheet(id){closeSheets();$(id).classList.add('open');$('scrim').classList.add('on');
+function openSheet(id){closeSheets();$(id).classList.add('open');if(id!=='wordSheet')$('scrim').classList.add('on');
  if(id==='listSheet'){const el=$('list').children[cur];if(el)el.scrollIntoView({block:'center'})}
  if(id==='libSheet')loadLib()}
-function closeSheets(){document.querySelectorAll('.sheet.open').forEach(s=>{if(!(wide()&&s.id==='listSheet'))s.classList.remove('open')});$('scrim').classList.remove('on')}
+function closeSheets(){document.querySelectorAll('#sent .w.sel').forEach(e=>e.classList.remove('sel'));document.querySelectorAll('.sheet.open').forEach(s=>{if(!(wide()&&s.id==='listSheet'))s.classList.remove('open')});$('scrim').classList.remove('on')}
 
 /* ---------- data (Google Sheet via Apps Script) ---------- */
 let api=null;try{api=localStorage.getItem('ytd:api')}catch(e){}
@@ -546,11 +571,40 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('button[data-i]'
 $('lib').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;closeSheets();if(location.hash.slice(1)===b.dataset.v)loadVideo(b.dataset.v);else location.hash=b.dataset.v});
 $('libReload').addEventListener('click',loadLib);
 $('urlForm').addEventListener('submit',e=>{e.preventDefault();const id=getId($('url').value);if(!id){msg('libMsg','Link YouTube không hợp lệ');return}closeSheets();if(location.hash.slice(1)===id)loadVideo(id);else location.hash=id});
+const normW=w=>w.toLowerCase().replace(/[’‘`]/g,"'").replace(/[^\p{L}\p{N}_']+/gu,'').replace(/^'+|'+$/g,'');
+function playWord(i){const s=S[cur];if(!s||!s.w||!s.w[i])return;const w=s.w[i],nx=s.w[i+1];playRange(w[0]/1000-0.06,(nx?nx[0]-20:w[1]+120)/1000,1)}
+function lookup(form,ipaHere,i){
+ const k=normW(form),g=GL[k],lemma=g?g[0]:bare(form);
+ wSel={lemma,form:bare(form),i};
+ $('wHead').textContent=lemma;
+ $('wPos').textContent=g?g[1]:'';$('wPos').classList.toggle('hide',!g);
+ $('wIpa').textContent=g&&g[4]?'/'+g[4]+'/':(ipaHere?'/'+ipaHere+'/':'');
+ $('wVi').textContent=g?g[2]:'';
+ $('wEn').textContent=g?g[3]:'Từ chức năng hoặc tên riêng: chưa có giải thích soạn sẵn.';
+ $('wForm').textContent=ipaHere&&(!g||normW(lemma)!==k||g[4]!==ipaHere)?'Trong câu: '+bare(form)+'  /'+ipaHere+'/':'';
+ const q=encodeURIComponent(lemma.toLowerCase());
+ $('wOx').href='https://www.oxfordlearnersdictionaries.com/search/english/?q='+q;
+ $('wOxUS').href='https://www.oxfordlearnersdictionaries.com/search/american_english/?q='+q;
+ $('wPlay').classList.toggle('hide',i==null);
+ if(!$('wordSheet').classList.contains('open'))openSheet('wordSheet');
+}
 $('sent').addEventListener('click',e=>{
- const el=e.target.closest('.w[data-i]');const s=S[cur];if(!el||!s||!s.w||$('sent').classList.contains('masked'))return;
- const i=+el.dataset.i,w=s.w[i],nx=s.w[i+1];
- playRange(w[0]/1000-0.06,(nx?nx[0]-20:w[1]+120)/1000,1);
+ const el=e.target.closest('.w');const s=S[cur];if(!el||!s||$('sent').classList.contains('masked'))return;
+ document.querySelectorAll('#sent .w.sel').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');
+ if(el.dataset.i!=null&&s.w){const i=+el.dataset.i;playWord(i);lookup(s.w[i][2],s.w[i][3],i)}
+ else lookup(el.dataset.t||el.textContent,'',null);
 });
+const voices=()=>('speechSynthesis' in window)?speechSynthesis.getVoices():[];
+function say(lang){
+ if(!wSel||!('speechSynthesis' in window))return;
+ speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(wSel.lemma);u.lang=lang;u.rate=0.85;
+ const v=voices().find(v=>v.lang.replace('_','-')===lang)||voices().find(v=>v.lang.startsWith(lang.slice(0,2)));if(v)u.voice=v;
+ speechSynthesis.speak(u);
+}
+if(!('speechSynthesis' in window))document.querySelectorAll('.tts').forEach(b=>b.classList.add('hide'));
+$('wUS').addEventListener('click',()=>say('en-US'));
+$('wUK').addEventListener('click',()=>say('en-GB'));
+$('wPlay').addEventListener('click',()=>{if(wSel&&wSel.i!=null)playWord(wSel.i)});
 $('dictBar').addEventListener('submit',e=>{e.preventDefault();check()});
 $('inp').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();check()}});
 $('inp').addEventListener('input',()=>{inputs[cur]=$('inp').value;save();const t=$('inp');t.style.height='auto';t.style.height=Math.min(96,t.scrollHeight)+'px'});
