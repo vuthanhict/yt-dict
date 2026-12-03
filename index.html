@@ -106,9 +106,9 @@ body.kb .vid,body.kb .modes{display:none}
 /* sheets (phone): list, library, menu slide up over the app */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 .scrim.on{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;max-height:78vh;background:var(--bg);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);
- transform:translateY(105%);transition:transform .22s ease;z-index:21;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
-.sheet.open{transform:none}
+.sheet{position:fixed;left:0;right:0;bottom:var(--kb,0px);max-height:min(78vh,calc(var(--vh,100dvh) - 20px));background:var(--bg);border-radius:18px 18px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.18);
+ transform:translateY(105%);transition:transform .22s ease,visibility 0s .22s;visibility:hidden;z-index:21;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom)}
+.sheet.open{transform:none;visibility:visible;transition:transform .22s ease}
 .sh{display:flex;align-items:center;gap:8px;padding:12px 14px 8px;flex:none}
 .sh h2{font-family:"Source Serif 4",Georgia,serif;font-size:19px;margin:0;flex:1}
 .sb{overflow-y:auto;padding:0 14px 16px;overscroll-behavior:contain}
@@ -134,13 +134,13 @@ body.kb .vid,body.kb .modes{display:none}
  #app{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto auto auto minmax(0,1fr) auto auto;grid-template-areas:"bar side" "vid side" "modes side" "main side" "dict side" "ctl side"}
  .bar{grid-area:bar}.vid{grid-area:vid}.modes{grid-area:modes}main{grid-area:main}.dict{grid-area:dict}.ctl{grid-area:ctl}
  .vid[data-size=lg]{max-height:46vh}
- #listSheet{grid-area:side;position:static;transform:none;max-height:none;border-radius:0;box-shadow:none;border-left:1px solid var(--line);border-top:4px solid var(--red);z-index:auto}
+ #listSheet{grid-area:side;position:static;transform:none;visibility:visible;max-height:none;border-radius:0;box-shadow:none;border-left:1px solid var(--line);border-top:4px solid var(--red);z-index:auto}
  #listSheet .x,#bList{display:none}
  .ctl{grid-template-columns:56px minmax(0,300px) 56px 56px 64px;justify-content:center}
- .sheet:not(#listSheet){left:auto;right:16px;bottom:16px;width:420px;border-radius:18px;max-height:80vh}
+ .sheet:not(#listSheet){left:auto;right:16px;bottom:calc(16px + var(--kb,0px));width:420px;border-radius:18px;max-height:min(80vh,calc(var(--vh,100dvh) - 32px))}
  .sent{font-size:28px}
 }
-#wordSheet{max-height:62vh}
+#wordSheet{max-height:min(62vh,calc(var(--vh,100dvh) - 20px))}
 .sent .w.sel{outline:2px solid var(--slate);outline-offset:1px}
 .wtop{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .wtop .ptag{font-size:13px;font-weight:600;color:#fff;background:var(--slate);border-radius:6px;padding:1px 7px}
@@ -261,9 +261,10 @@ body.kb .vid,body.kb .modes{display:none}
     <div class="row"><button id="mPlay">▶ / ⏸</button><button class="pri" id="mCut">✂ Cắt</button><button id="mUndo">Bỏ lần cuối</button><button id="mDone">Xong</button></div>
     <div class="msg" id="mMsg"></div>
    </details>
-   <details><summary>Kết nối dữ liệu Google Sheet</summary>
+   <details id="connBox"><summary>Kết nối dữ liệu Google Sheet</summary>
     <p class="mut" style="font-size:14px">Địa chỉ Apps Script (có <code>?key=…</code>), chỉ lưu trong trình duyệt này.</p>
-    <div class="row"><input id="apiUrl" type="url" style="flex:1" aria-label="Địa chỉ Apps Script" placeholder="https://script.google.com/macros/s/…/exec?key=…"><button id="apiSave">Lưu</button></div>
+    <input id="apiUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:100%" aria-label="Địa chỉ Apps Script" placeholder="https://script.google.com/macros/s/…/exec?key=…">
+    <div class="row"><button id="apiPaste">Dán</button><button id="apiSave" class="pri">Lưu</button><span class="msg" id="apiMsg"></span></div>
    </details>
   </div>
   <p class="mut kbd" style="font-size:13px;margin-top:14px">Phím tắt: Ctrl nghe lại · Space phát/dừng · Alt+L bật/tắt lặp · Enter kiểm tra · Alt+←/→ đổi câu · Alt+H gợi ý</p>
@@ -306,7 +307,11 @@ const saveP=()=>store.set('ytd:prefs',P);
 
 /* ---------- viewport: keep the controls above the phone keyboard ---------- */
 const vv=window.visualViewport;
-function fit(){document.documentElement.style.setProperty('--vh',(vv?vv.height:innerHeight)+'px');if(vv&&vv.offsetTop>0)scrollTo(0,0)}
+function fit(){
+ const h=vv?vv.height:innerHeight,kb=vv?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0,st=document.documentElement.style;
+ st.setProperty('--vh',h+'px');st.setProperty('--kb',kb+'px');
+ if(vv&&vv.offsetTop>0&&!document.querySelector('.sheet.open'))scrollTo(0,0);
+}
 if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit)}
 addEventListener('resize',fit);fit();
 
@@ -553,7 +558,8 @@ function closeSheets(){document.querySelectorAll('#sent .w.sel').forEach(e=>e.cl
 let api=null;try{api=localStorage.getItem('ytd:api')}catch(e){}
 async function getJSON(q){const r=await fetch(api+(api.includes('?')?'&':'?')+q);const j=await r.json();if(j.error)throw new Error(j.error);return j}
 async function loadLib(){
- if(!api){msg('libMsg','Chưa kết nối dữ liệu: vào ⋯ → Kết nối dữ liệu Google Sheet.');$('lib').innerHTML='';return}
+ if(!api){msg('libMsg','Chưa kết nối dữ liệu Google Sheet trên trình duyệt này.');$('lib').innerHTML='<button class="pri" id="goConnect" style="width:auto;border-radius:12px;justify-content:center;padding:0 16px">Kết nối ngay</button>';
+  $('goConnect').onclick=()=>{openSheet('menuSheet');$('connBox').open=true;$('apiUrl').focus();setTimeout(()=>$('connBox').scrollIntoView({block:'start'}),50)};return}
  $('apiUrl').value=api;msg('libMsg','Đang tải…');
  try{const j=await getJSON('list=1');msg('libMsg',j.videos.length+' video');
   $('lib').innerHTML=j.videos.map((v,i)=>'<button data-v="'+esc(v.id)+'" class="'+(v.id===vid?'on':'')+'"><span class="n">'+(i+1)+'</span><span class="t">'+esc(v.title)+'</span></button>').join('')||'<p class="mut">Chưa có video nào.</p>';
@@ -665,7 +671,7 @@ $('bMerge').addEventListener('click',()=>{const a=S[cur],b=S[cur+1];if(!a||!b)re
  done=nd;inputs=ni;save();render()});
 $('bParse').addEventListener('click',build);
 $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;$('raw').value=await f.text();build()});
-$('apiSave').addEventListener('click',()=>{const u=$('apiUrl').value.trim();try{localStorage.setItem('ytd:api',u)}catch(e){}api=u;openSheet('libSheet')});
+$('apiSave').addEventListener('click',()=>{const u=$('apiUrl').value.trim();if(!/^https:\/\/script\.google\.com\/.+\/exec\?key=/.test(u)){msg('apiMsg','Link chưa đúng dạng …/exec?key=…');return}try{localStorage.setItem('ytd:api',u)}catch(e){}api=u;$('apiUrl').blur();openSheet('libSheet')});
 function markInfo(){msg('mMsg',marks.length?'Đã cắt '+marks.length+' lần, lần cuối ở '+fmt(marks[marks.length-1]):'Chưa cắt lần nào.')}
 $('mPlay').addEventListener('click',()=>{if(!ready)return;stopAt=null;playing?player.pauseVideo():player.playVideo()});
 const cut=()=>{if(!ready)return;const t=+player.getCurrentTime().toFixed(2);if(!marks.length||t>marks[marks.length-1]+0.3)marks.push(t);markInfo()};
@@ -689,6 +695,14 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>{if(e.key==='Control'&&ctrlOnly){ctrlOnly=false;playSent(cur)}});
 window.addEventListener('hashchange',route);
+document.addEventListener('focusin',e=>{
+ const el=e.target;if(!el.closest||!el.closest('.sheet')||!/INPUT|TEXTAREA|SELECT/.test(el.tagName))return;
+ setTimeout(()=>{fit();el.scrollIntoView({block:'center',behavior:'smooth'})},350);
+});
+$('apiPaste').addEventListener('click',async()=>{
+ try{const t=(await navigator.clipboard.readText()).trim();if(t){$('apiUrl').value=t;msg('apiMsg','Đã dán, bấm Lưu')}}
+ catch(e){msg('apiMsg','Trình duyệt không cho đọc clipboard: chạm giữ vào ô để dán');$('apiUrl').focus()}
+});
 
 /* ---------- start ---------- */
 if(wide())$('listSheet').classList.add('open');
