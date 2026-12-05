@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#e3120b">
+<title>Thử chấm phát âm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a lab bench next to the study page: plain, honest numbers
+   IDEA: one card per step, top to bottom: device, model, sentence, record, result
+   PICTURE: the sentence with each word marked, and the big score
+   COLOUR and TYPE: same as yt-dict: white/ink, red accent, slate; Source Serif 4 + Inter
+   LAYOUT: one column, phone first */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f181d);--ink:light-dark(#121212,#eef2f4);--mut:light-dark(#5b6670,#9fb0bb);
+ --pan:light-dark(#edf3f6,#17242b);--line:light-dark(#d3dee4,#28383f);--red:#e3120b;--ok:light-dark(#1d7a46,#5fd08f);
+ --bad:light-dark(#b4231b,#ff8a7a);--badbg:light-dark(#fde8e6,#3a1d1a);--slate:light-dark(#2e6f8e,#7fb8d4);--card:light-dark(#fff,#132027);--warn:light-dark(#fff4d6,#3a3320)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;border-top:4px solid var(--red)}
+main{max-width:720px;margin:0 auto;padding:16px 14px 48px}
+h1{font:600 24px/1.15 "Source Serif 4",Georgia,serif;margin:4px 0 6px}
+h2{font-size:13px;font-weight:600;color:var(--mut);margin:0 0 8px}
+p{margin:0 0 8px}
+.lede{color:var(--mut)}
+.card{background:var(--pan);border-radius:14px;padding:14px;margin-top:12px}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;padding:0 14px;border:1px solid var(--line);background:var(--card);border-radius:12px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+.rec{min-height:64px;font-size:19px;width:100%}
+.rec.on{background:#7a0a05;border-color:#7a0a05}
+input[type=text],select{width:100%;font-size:16px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chips button{min-height:36px;font-size:14px;border-radius:999px;padding:0 12px;text-align:left}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:14px}
+dt{color:var(--mut)}dd{margin:0;overflow-wrap:anywhere}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;width:0;background:var(--slate);transition:width .2s}
+.status{font-size:14px;color:var(--slate);min-height:1.4em;margin-top:8px}
+.score{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.big{font:700 52px/1 Inter,sans-serif}
+.dims{display:flex;gap:14px;flex-wrap:wrap;color:var(--mut);font-size:15px}.dims b{color:var(--ink)}
+.words{font:600 24px/2 "Source Serif 4",Georgia,serif;margin:10px 0 4px}
+.w{padding:2px 4px;border-radius:6px}.w.ok{color:var(--ok)}
+.w.bad{background:var(--badbg);color:var(--bad);text-decoration:underline wavy;text-underline-offset:5px}
+.det div{padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.ipa{font-family:"Charis SIL","Doulos SIL","Noto Sans",Inter,sans-serif;color:var(--slate)}
+.warn{background:var(--warn);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:14px}
+.fine{color:var(--mut);font-size:13px;margin-top:10px}
+audio{width:100%;margin-top:10px}
+a{color:var(--slate)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+ <p class="fine" style="margin:0"><a href="../../">← Về trang luyện nghe</a></p>
+ <h1>Thử chấm phát âm trên máy</h1>
+ <p class="lede">Trang thử: một mô hình AI chạy ngay trong trình duyệt nghe bạn đọc và chỉ ra từ, âm đọc chưa đúng. Giọng của bạn không gửi đi đâu cả. Mục đích là đo xem máy bạn chạy có đủ nhanh và kết quả có đáng tin không.</p>
+
+ <section class="card">
+  <h2>1 · Máy của bạn</h2>
+  <dl id="dev"></dl>
+  <div class="row"><label for="ep" style="font-size:14px;color:var(--mut)">Cách chạy</label>
+   <select id="ep" style="width:auto"><option value="wasm">CPU (WASM)</option><option value="webgpu">GPU (WebGPU)</option></select></div>
+ </section>
+
+ <section class="card">
+  <h2>2 · Mô hình (123 MB)</h2>
+  <p id="mInfo">Mô hình chỉ tải một lần, sau đó được giữ trong máy. Nên dùng Wi-Fi.</p>
+  <button class="pri" id="load">Tải mô hình</button>
+  <div class="bar" id="bar" hidden><i></i></div>
+  <div class="status" id="mStatus"></div>
+ </section>
+
+ <section class="card">
+  <h2>3 · Câu để đọc</h2>
+  <input id="sentence" type="text" value="Thank you very much for your help." autocomplete="off" spellcheck="false" aria-label="Câu để đọc">
+  <div class="chips" id="chips"></div>
+  <div id="fromLesson" hidden>
+   <div class="row"><select id="lessonSel" aria-label="Câu trong bài đang học"></select></div>
+  </div>
+  <div class="row"><button id="sayUS">Nghe mẫu (Mỹ)</button><button id="sayUK">Nghe mẫu (Anh)</button></div>
+ </section>
+
+ <section class="card">
+  <h2>4 · Đọc to câu trên</h2>
+  <button class="pri rec" id="rec" disabled>Bấm để ghi âm</button>
+  <div class="row" style="font-size:14px;color:var(--mut)">hoặc chọn file âm thanh <input id="file" type="file" accept="audio/*" disabled style="max-width:100%"></div>
+  <div class="status" id="rStatus">Tải mô hình trước.</div>
+  <audio id="mine" controls hidden></audio>
+ </section>
+
+ <section class="card" id="result" hidden>
+  <h2>5 · Kết quả</h2>
+  <div class="score"><div class="big" id="total"></div>
+   <div class="dims"><span>Chính xác <b id="accuracy"></b></span><span>Trôi chảy <b id="fluency"></b></span><span>Ngữ điệu <b id="prosodic"></b></span></div></div>
+  <div class="warn" id="reasons" hidden></div>
+  <div class="words" id="words"></div>
+  <div class="det" id="details"></div>
+  <div class="fine" id="timing"></div>
+  <div class="row"><button id="copy">Sao chép số đo</button><span class="status" id="cStatus" style="margin:0"></span></div>
+ </section>
+
+ <p class="fine">Mô hình và cách chấm: <a href="https://github.com/OpenPronounce/OpenPronounce" target="_blank" rel="noopener">OpenPronounce</a> (AGPL-3.0, mã nguồn và giấy phép trong <a href="../openpronounce/">lab/openpronounce</a>), mô hình <a href="https://huggingface.co/OpenPronounce/wav2vec2-base-phones-en" target="_blank" rel="noopener">wav2vec2-base-phones-en</a>, chạy bằng onnxruntime-web. Điểm là ước lượng của máy, không phải điểm thi.</p>
+</main>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
