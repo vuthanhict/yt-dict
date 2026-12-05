@@ -175,8 +175,9 @@ body.kb .vid,body.kb .modes{display:none}
 .wipa .dim{opacity:.6;font-size:16px}
 #wordSheet{max-height:min(62vh,calc(var(--vh,100dvh) - 20px))}
 .sent .w.sel{outline:2px solid var(--slate);outline-offset:1px}
-.wtap{margin:6px 0 2px}.wtap>span{font-size:12px;color:var(--mut)}.wtap .row{margin:4px 0 0}
-.wtap button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.wtap{margin:8px 0 4px}
+.wseg{padding:2px;border-radius:9px}.wseg button{min-height:30px;padding:0 12px;font-size:13px;font-weight:600;border-radius:7px}
+.wseg button[aria-pressed=true]{background:var(--slate);color:#fff;box-shadow:none}
 .wtop{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .wtop .ptag{font-size:13px;font-weight:600;color:#fff;background:var(--slate);border-radius:6px;padding:1px 7px}
 .wtop .ipa{font-size:18px}
@@ -332,7 +333,7 @@ body.kb .vid,body.kb .modes{display:none}
   <p class="wvi" id="wVi"></p>
   <p class="wen" id="wEn"></p>
   <p class="wform" id="wForm"></p>
-  <div class="wtap" id="wTap"><span>Chạm vào từ sẽ phát:</span><div class="row"><button id="wPlay" aria-pressed="true">▶ Chỉ từ này</button><button id="wFrom" aria-pressed="false">▶ Từ đây đến hết câu</button></div></div>
+  <div class="iphead wtap" id="wTap"><span>Chạm từ để phát</span><div class="seg wseg" role="group" aria-label="Chạm vào từ sẽ phát"><button id="wPlay" aria-pressed="true" title="Chỉ phát từ này">1 từ</button><button id="wFrom" aria-pressed="false" title="Phát từ đây đến hết câu">Hết câu</button></div></div>
   <div class="row"><button id="wUS" class="tts">Giọng Mỹ</button><button id="wUK" class="tts">Giọng Anh</button></div>
   <div class="row"><a class="lnk" id="wOxUK" target="_blank" rel="noopener">Oxford Anh (UK) ↗</a><a class="lnk" id="wOxUS" target="_blank" rel="noopener">Oxford Mỹ (US) ↗</a></div>
   <p class="mut" style="font-size:12px;margin:8px 0 0">Nghĩa và giải thích do AI soạn theo ngữ cảnh video; mở Oxford để xem mục từ đầy đủ.</p>
@@ -941,7 +942,7 @@ $('bMine').addEventListener('click',playMine);
 $('bCmp').addEventListener('click',()=>{if(!mineURL[cur])return;const s=S[cur];playRange(s.s,s.e,1,false);afterStop=playMine});
 
 /* ---------- updates: GitHub Pages and phones keep old copies for a while ---------- */
-const VERSION='2026.12.05-3';
+const VERSION='2026.12.05-4';
 $('ver').textContent=VERSION;
 async function checkUpdate(manual){
  try{
