@@ -3,7 +3,7 @@
 //   ?ep=webgpu                    start with WebGPU selected
 //   ?clip=<url>&text=<sentence>   score an audio file as soon as the model is ready (testing)
 //   ?auto=1                       load the model without waiting for the button (testing)
-import { createAssessor, decodeToMono16k } from "../openpronounce/src/index.js";
+import { createAssessor, decodeToMono16k } from "../../vendor/openpronounce/src/index.js";
 
 const ORT = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
 const MODEL = "https://huggingface.co/OpenPronounce/wav2vec2-base-phones-en/resolve/main/onnx/model_int8.onnx";
@@ -121,7 +121,7 @@ async function load() {
   const t1 = performance.now();
   const vocab = await vocabUrl();
   assessor = await createAssessor({
-    ort, modelBytes: bytes, dataUrl: new URL("../openpronounce/models/", location.href).href,
+    ort, modelBytes: bytes, dataUrl: new URL("../../vendor/openpronounce/models/", location.href).href,
     files: { "vocab.json": vocab }, executionProviders: ep === "webgpu" ? ["webgpu", "wasm"] : ["wasm"],
   });
   M.initMs = Math.round(performance.now() - t1);

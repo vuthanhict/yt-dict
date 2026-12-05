@@ -18,7 +18,7 @@
 :root{color-scheme:light dark;
  --bg:light-dark(#ffffff,#0f181d);--ink:light-dark(#121212,#eef2f4);--mut:light-dark(#5b6670,#9fb0bb);
  --pan:light-dark(#edf3f6,#17242b);--line:light-dark(#d3dee4,#28383f);--red:#e3120b;--ok:light-dark(#1d7a46,#5fd08f);
- --slate:light-dark(#2e6f8e,#7fb8d4);--card:light-dark(#fff,#132027);--hl:light-dark(#fff1b8,#4a3f12)}
+ --bad:light-dark(#b4231b,#ff8a7a);--slate:light-dark(#2e6f8e,#7fb8d4);--card:light-dark(#fff,#132027);--hl:light-dark(#fff1b8,#4a3f12)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
@@ -102,6 +102,25 @@ main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px 1
 .rates button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
 .loopbadge{color:var(--slate);font-weight:600}
 body.kb .vid,body.kb .modes{display:none}
+.spk{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--line);flex:none;background:var(--bg)}
+.spk #bMic{flex:1;min-height:52px;font-size:17px}
+.spk #bMic.on{background:#7a0a05;border-color:#7a0a05;animation:pulse 1.2s ease-in-out infinite}
+.spk button:not(#bMic){font-size:14px;padding:0 10px}
+@keyframes pulse{50%{opacity:.72}}
+.sp{margin:2px 0 12px;background:var(--pan);border-radius:12px;padding:10px 12px}
+.spst{font-size:14px;color:var(--slate);min-height:1.2em}
+.spst:empty{display:none}
+.spsc{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.spsc .big{font:700 40px/1 Inter,system-ui,sans-serif}
+.spdims{font-size:13px;color:var(--mut);display:flex;gap:10px;flex-wrap:wrap}.spdims b{color:var(--ink)}
+.spd{margin-top:6px;font-size:15px}.spd div{padding:6px 0;border-top:1px solid var(--line)}
+.spd .ipa{font-size:15px}
+.spwarn{margin-top:6px;font-size:13px;color:var(--mut)}
+.spfine{font-size:12px;color:var(--mut);margin-top:6px}
+.sp .pri{margin-top:8px}
+.sent.spoke .w.sp-ok{color:var(--ok)}
+.sent.spoke .w.sp-bad{color:var(--bad);text-decoration:underline wavy var(--bad);text-underline-offset:5px}
+.list .sc{font-size:12px;font-weight:700;color:var(--slate);flex:none;padding-top:2px}
 
 /* sheets (phone): list, library, menu slide up over the app */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
@@ -132,7 +151,7 @@ body.kb .vid,body.kb .modes{display:none}
 /* desktop: the list stays open on the right */
 @media (min-width:900px){
  #app{display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto auto auto minmax(0,1fr) auto auto;grid-template-areas:"bar side" "vid side" "modes side" "main side" "dict side" "ctl side"}
- .bar{grid-area:bar}.vid{grid-area:vid}.modes{grid-area:modes}main{grid-area:main}.dict{grid-area:dict}.ctl{grid-area:ctl}
+ .bar{grid-area:bar}.vid{grid-area:vid}.modes{grid-area:modes}main{grid-area:main}.dict,.spk{grid-area:dict}.ctl{grid-area:ctl}
  .vid[data-size=lg]{max-height:46vh}
  #listSheet{grid-area:side;position:static;transform:none;visibility:visible;max-height:none;border-radius:0;box-shadow:none;border-left:1px solid var(--line);border-top:4px solid var(--red);z-index:auto}
  #listSheet .x,#bList{display:none}
@@ -185,7 +204,8 @@ body.kb .vid,body.kb .modes{display:none}
  <div class="modes">
   <div class="seg" role="group" aria-label="Chế độ học">
    <button id="mStudy" aria-pressed="true">Nghe &amp; học</button>
-   <button id="mDict" aria-pressed="false">Chép chính tả</button>
+   <button id="mDict" aria-pressed="false">Chép</button>
+   <button id="mSpeak" aria-pressed="false">Nói</button>
   </div>
   <span class="pos" id="pos"></span>
  </div>
@@ -193,6 +213,7 @@ body.kb .vid,body.kb .modes{display:none}
  <main id="scroll">
   <div class="card hide" id="card">
    <div class="sent" id="sent"></div>
+   <div class="sp hide" id="spBox" aria-live="polite"><div class="spst" id="spStat"></div><div id="spRes"></div></div>
    <div class="iparow" id="ipaRow">
     <div class="iphead"><span>Phiên âm</span><div class="seg acc" role="group" aria-label="Giọng phiên âm"><button data-acc="uk" aria-pressed="false" title="Giọng Anh (British)">Anh</button><button data-acc="us" aria-pressed="true" title="Giọng Mỹ (American)">Mỹ</button></div></div>
     <div class="ipa" id="ipa"></div>
@@ -224,6 +245,12 @@ body.kb .vid,body.kb .modes{display:none}
   <button type="button" id="bHint">Gợi ý</button>
   <button type="button" id="bShow">Đáp án</button>
  </form>
+
+ <div class="spk hide" id="spkBar">
+  <button id="bMic" class="pri" disabled>● Nói</button>
+  <button id="bMine" disabled>Giọng tôi</button>
+  <button id="bCmp" disabled>So sánh</button>
+ </div>
 
  <nav class="ctl">
   <button id="bPrev" aria-label="Câu trước">◀</button>
@@ -291,7 +318,8 @@ body.kb .vid,body.kb .modes{display:none}
    </details>
   </div>
   <p class="mut" style="font-size:12px;margin-top:14px">Phiên bản <span id="ver"></span> · <a href="#" id="verCheck" style="color:inherit">kiểm tra cập nhật</a></p>
-  <p class="mut kbd" style="font-size:13px;margin-top:14px">Phím tắt: Ctrl nghe lại · Space phát/dừng · Alt+L bật/tắt lặp · Enter kiểm tra · Alt+←/→ đổi câu · Alt+H gợi ý</p>
+  <p class="mut" style="font-size:12px;margin-top:10px">Chấm phát âm chạy ngay trên máy bằng <a href="https://github.com/OpenPronounce/OpenPronounce" target="_blank" rel="noopener" style="color:inherit">OpenPronounce</a> (AGPL-3.0, mã nguồn trong <a href="vendor/openpronounce/" style="color:inherit">vendor/openpronounce</a>); giọng của bạn không gửi đi đâu.</p>
+  <p class="mut kbd" style="font-size:13px;margin-top:14px">Phím tắt: R ghi âm (chế độ Nói) · Ctrl nghe lại · Space phát/dừng · Alt+L bật/tắt lặp · Enter kiểm tra · Alt+←/→ đổi câu · Alt+H gợi ý</p>
  </div>
 </section>
 <section class="sheet" id="wordSheet" aria-label="Tra từ">
@@ -325,7 +353,7 @@ const wide=()=>innerWidth>=900;
 
 /* ---------- state ---------- */
 let player=null,ready=false,vid=null,S=[],cur=0,done={},inputs={},marks=[],sheetSig=null,shown={};
-let GL={},wSel=null;
+let GL={},wSel=null,spoken={},SPR={},mineURL={},afterStop=null;
 let stopAt=null,startAt=0,armed=false,loops=0,loopInf=false,laps=0,token=0,playing=false,kIdx=-1;
 const RATES=[0.5,0.75,1,1.25,1.5];
 const P=Object.assign({acc:'us',mode:'study',size:'lg',rate:1,rep:1,loop:false,gap:0.7,auto:true,ipa:true,vi:true,notes:true,stress:true,kara:true},store.get('ytd:prefs')||{});
@@ -349,7 +377,7 @@ async function openVideo(id,rawText,sents,title){
  vid=id;ready=false;stopAt=null;
  const saved=store.get('dd:'+id)||{};
  sheetSig=saved.sig||null;
- S=saved.S||[];done=saved.done||{};inputs=saved.inputs||{};shown={};cur=Math.min(saved.cur||0,Math.max(0,S.length-1));
+ S=saved.S||[];done=saved.done||{};inputs=saved.inputs||{};shown={};spoken=saved.sp||{};SPR={};mineURL={};cur=Math.min(saved.cur||0,Math.max(0,S.length-1));
  $('raw').value=saved.raw||'';
  if(sents&&sents.length){
   const sig=JSON.stringify(sents);
@@ -376,7 +404,7 @@ function openRates(){
  $('rates').innerHTML=rateList().map(r=>'<button data-r="'+r+'" aria-pressed="'+(Math.abs(r-P.rate)<0.01)+'">'+String(r).replace('.',',')+'×</button>').join('');
  openSheet('rateSheet');
 }
-function save(){if(vid)store.set('dd:'+vid,{S,done,inputs,cur,raw:$('raw').value,sig:sheetSig,title:$('vTitle').textContent})}
+function save(){if(vid)store.set('dd:'+vid,{S,done,inputs,cur,raw:$('raw').value,sig:sheetSig,title:$('vTitle').textContent,sp:spoken})}
 
 /* ---------- precise playback ---------- */
 function playRange(a,b,rep,loop){
@@ -384,7 +412,7 @@ function playRange(a,b,rep,loop){
  player.seekTo(Math.max(0,a),true);player.playVideo();playBtn();
 }
 function playSent(i){const s=S[i];if(s)playRange(s.s,s.e,P.rep,P.loop)}
-function stopPlay(){token++;stopAt=null;loopInf=false;if(ready)player.pauseVideo();playBtn()}
+function stopPlay(){token++;afterStop=null;stopAt=null;loopInf=false;if(ready)player.pauseVideo();playBtn()}
 function busy(){return stopAt!=null||playing}
 function playBtn(){
  const b=busy();$('bPlay').textContent=b?'❚❚ Dừng':'▶ Nghe';
@@ -399,7 +427,7 @@ setInterval(()=>{
    player.pauseVideo();
    if(loopInf||loops>0){if(!loopInf)loops--;laps++;const my=token;armed=false;playBtn();
     setTimeout(()=>{if(my!==token||stopAt==null)return;player.seekTo(startAt,true);player.playVideo()},Math.round((+P.gap||0.7)*1000))}
-   else{stopAt=null;playBtn()}
+   else{stopAt=null;playBtn();if(afterStop){const f=afterStop;afterStop=null;setTimeout(f,250)}}
   }
  }
  karaoke(t);
@@ -541,7 +569,11 @@ function renderCard(keepRes){
  if(!s)return;
  const dict=P.mode==='dict',open=!!(!dict||done[cur]||shown[cur]);
  const se=$('sent');se.innerHTML=wordsHTML(s,!open);
- se.classList.toggle('masked',!open);se.classList.toggle('stress',P.stress&&open);
+ const spr=P.mode==='speak'?SPR[cur]:null;
+ se.classList.toggle('masked',!open);se.classList.toggle('stress',P.stress&&open&&!spr);se.classList.toggle('spoke',!!spr);
+ if(spr){const bad=new Set(),seen=new Set();spr.words.forEach(w=>{if(w.tok!=null){seen.add(w.tok);if(w.bad)bad.add(w.tok)}});
+  se.querySelectorAll('.w').forEach((el,i)=>{if(seen.has(i))el.classList.add(bad.has(i)?'sp-bad':'sp-ok')})}
+ $('spBox').classList.toggle('hide',P.mode!=='speak');if(P.mode==='speak')spRender();
  kIdx=-2;
  let ipa=ipaLine(s,P.acc);
  $('ipa').innerHTML=open&&P.ipa?ipaLine(s,P.acc,true):'';
@@ -562,19 +594,23 @@ function renderCard(keepRes){
  if(dict&&!done[cur]&&inputs[cur]&&!keepRes)check(true);
 }
 function renderList(){
- const rv=P.mode==='study';
+ const rv=P.mode!=='dict',spm=P.mode==='speak';
  $('list').innerHTML=S.length?S.map((s,i)=>'<button data-i="'+i+'" class="'+(i===cur?'on':'')+'"><span class="n">'+(i+1)+'</span><span class="t">'+
   (!s.t?'<span class="hid">(chỉ nghe) '+fmt(s.s)+'</span>':(rv||done[i])?esc(s.t):'<span class="hid">'+esc(s.t.replace(/[\p{L}\p{N}]/gu,'•'))+'</span>')+
-  '</span>'+(done[i]?'<span class="ck">✓</span>':'')+'</button>').join(''):'<p class="mut" style="padding:12px 0">Chưa có câu nào.</p>';
+  '</span>'+(spm?(spoken[i]!=null?'<span class="sc">'+spoken[i]+'</span>':''):(done[i]?'<span class="ck">✓</span>':''))+'</button>').join(''):'<p class="mut" style="padding:12px 0">Chưa có câu nào.</p>';
+ if(spm){const v=Object.values(spoken),n=v.length,avg=n?Math.round(v.reduce((a,b)=>a+b,0)/n):0;
+  $('progBar').style.width=(S.length?n/S.length*100:0)+'%';$('progTxt').textContent=S.length?'Đã nói '+n+'/'+S.length+(n?' · TB '+avg:''):'';return}
  const n=Object.keys(done).length;$('progBar').style.width=(S.length?n/S.length*100:0)+'%';
  $('progTxt').textContent=S.length?'Chép đúng '+n+'/'+S.length:'';
 }
 function buildGL(){GL={};S.forEach(s=>{if(s.n&&s.n.g)Object.assign(GL,s.n.g)})}
 function render(){buildGL();renderCard();renderList();renderMode()}
 function renderMode(){
- const d=P.mode==='dict';
- $('mStudy').setAttribute('aria-pressed',!d);$('mDict').setAttribute('aria-pressed',d);
+ const d=P.mode==='dict',sp=P.mode==='speak';
+ $('mStudy').setAttribute('aria-pressed',P.mode==='study');$('mDict').setAttribute('aria-pressed',d);$('mSpeak').setAttribute('aria-pressed',sp);
  $('dictBar').classList.toggle('hide',!d||!S.length);
+ $('spkBar').classList.toggle('hide',!sp||!S.length);
+ if(sp&&S.length)spEnsure();
  const lab={lg:'▣ Lớn',sm:'▫ Nhỏ',off:'♪ Ẩn'};$('bVid').textContent=lab[P.size];
  $('vbox').dataset.size=document.body.classList.contains('kb')?'off':P.size;
  $('oIpa').checked=P.ipa;$('oAcc').value=P.acc;$('oVi').checked=P.vi;$('oNotes').checked=P.notes;$('oStress').checked=P.stress;$('oKara').checked=P.kara;
@@ -584,6 +620,7 @@ function renderMode(){
 function go(i,play){
  if(!S.length)return;
  inputs[cur]=$('inp').value;
+ if(rec)rec.finish('cancel');
  cur=Math.max(0,Math.min(S.length-1,i));save();
  if($('wordSheet').classList.contains('open'))closeSheets();
  renderCard();renderList();$('scroll').scrollTop=0;
@@ -653,6 +690,7 @@ document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',
 $('bVid').addEventListener('click',()=>{P.size={lg:'sm',sm:'off',off:'lg'}[P.size];saveP();renderMode();renderCard(true)});
 $('mStudy').addEventListener('click',()=>{P.mode='study';saveP();render()});
 $('mDict').addEventListener('click',()=>{P.mode='dict';saveP();render()});
+$('mSpeak').addEventListener('click',()=>{P.mode='speak';saveP();render()});
 $('list').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;go(+b.dataset.i,true);closeSheets()});
 $('lib').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;closeSheets();if(location.hash.slice(1)===b.dataset.v)loadVideo(b.dataset.v);else location.hash=b.dataset.v});
 $('libReload').addEventListener('click',loadLib);
@@ -750,6 +788,7 @@ document.addEventListener('keydown',e=>{
  else if(e.code==='KeyM'&&$('markBox').open&&!/TEXTAREA|INPUT/.test(document.activeElement.tagName))cut();
  else if(e.code==='Space'&&!/TEXTAREA|INPUT|BUTTON|SELECT/.test(document.activeElement.tagName)){e.preventDefault();busy()?stopPlay():playSent(cur)}
  else if(e.altKey&&e.code==='KeyL'){e.preventDefault();$('bLoop').click()}
+ else if(e.code==='KeyR'&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&P.mode==='speak'&&!/TEXTAREA|INPUT|SELECT/.test(document.activeElement.tagName)){e.preventDefault();micClick()}
 });
 document.addEventListener('keyup',e=>{if(e.key==='Control'&&ctrlOnly){ctrlOnly=false;playSent(cur)}});
 window.addEventListener('hashchange',route);
@@ -762,8 +801,141 @@ $('apiPaste').addEventListener('click',async()=>{
  catch(e){msg('apiMsg','Trình duyệt không cho đọc clipboard: chạm giữ vào ô để dán');$('apiUrl').focus()}
 });
 
+/* ---------- speaking practice: OpenPronounce in a worker (speak-worker.js) ---------- */
+const SP={st:'idle',pct:0,stage:'',err:'',busy:false,msg:''};
+let spW=null,spSeq=0;const spPending={};
+let rec=null;
+function spWorker(){
+ if(!spW){
+  try{spW=new Worker('speak-worker.js',{type:'module'})}catch(e){SP.st='error';SP.err='Trình duyệt này không chạy được bộ chấm.';spRender();return null}
+  spW.onmessage=e=>onSp(e.data);
+  spW.onerror=()=>{SP.st='error';SP.err='Không khởi động được bộ chấm.';spRender()};
+ }
+ return spW;
+}
+function spEnsure(){if(SP.st==='idle'){SP.st='checking';const w=spWorker();if(w)w.postMessage({type:'check'});spRender()}}
+function spLoad(){SP.st='loading';SP.pct=0;SP.stage='';SP.err='';const w=spWorker();if(w)w.postMessage({type:'load',ep:'wasm'});spRender()}
+function onSp(m){
+ if(m.type==='cached'){if(m.yes)spLoad();else{SP.st='need';spRender()}}
+ else if(m.type==='progress'){SP.st='loading';SP.pct=m.got/m.total;SP.stage=m.stage||'';SP.got=m.got;SP.total=m.total;spRender()}
+ else if(m.type==='ready'){SP.st='ready';SP.msg=m.fromCache?'':(m.saved?'Đã tải xong mô hình và lưu lại trong máy.':'Đã tải xong (máy không cho lưu lại, lần sau sẽ tải lại).');spRender()}
+ else if(m.type==='result'){const p=spPending[m.id];if(p){delete spPending[m.id];p.res(m)}}
+ else if(m.type==='error'){
+  if(m.id&&spPending[m.id]){const p=spPending[m.id];delete spPending[m.id];p.rej(new Error(m.message))}
+  else{SP.st='error';SP.err=m.message;spRender()}
+ }
+}
+const spPct=x=>Math.round(x*100)+'%';
+function spReason(t){
+ const L=[[/^not said: (.*)$/,m=>'có vẻ chưa đọc: '+m[1]],[/does not match the sentence/,()=>'bản ghi không khớp với câu'],[/not in the sentence/,()=>'có lời nói không nằm trong câu'],
+  [/too quiet/,()=>'ghi âm quá nhỏ'],[/clipped/,()=>'ghi âm bị rè vì quá to'],[/too short/,()=>'ghi âm quá ngắn'],[/noisy|noise/,()=>'nhiều tạp âm']];
+ for(const [re,f] of L){const m=t.match(re);if(m)return f(m)}return t;
+}
+function spRender(){
+ if(P.mode!=='speak')return;
+ const st=$('spStat'),res=$('spRes'),mic=$('bMic');
+ let stat='',html='';
+ if(SP.st==='checking')stat='Đang kiểm tra mô hình chấm phát âm…';
+ else if(SP.st==='need'){
+  html='<p style="margin:0 0 4px">Chế độ Nói dùng một mô hình AI chạy ngay trên máy để nghe bạn đọc và chỉ ra từ, âm chưa đúng. Giọng của bạn không gửi đi đâu.</p>'+
+   '<p class="spfine" style="margin:0">Cần tải mô hình 123 MB một lần (nên dùng Wi-Fi), sau đó máy giữ lại để dùng tiếp.</p><button class="pri" id="spGet">Tải mô hình</button>';
+ }
+ else if(SP.st==='loading')stat=SP.stage==='init'?'Đang khởi động mô hình…':(SP.got?'Đang tải mô hình: '+(SP.got/1e6).toFixed(0)+' / '+(SP.total/1e6).toFixed(0)+' MB ('+spPct(SP.pct)+')':'Đang mở mô hình…');
+ else if(SP.st==='error'){stat='Lỗi: '+SP.err;html='<button id="spRetry">Thử lại</button>'}
+ else if(SP.st==='ready'){
+  stat=SP.busy?'Đang chấm…':(rec?'Đang nghe… đọc to câu trên, dừng nói là tự chấm.':SP.msg);
+  const r=SPR[cur];
+  if(r&&!rec&&!SP.busy)html=spResult(r);
+  else if(!r&&!rec&&!SP.busy&&!SP.msg)stat='Bấm ● Nói rồi đọc to câu trên. Nghe mẫu trước bằng ▶ Nghe.';
+ }
+ st.textContent=stat;res.innerHTML=html;
+ const g=$('spGet');if(g)g.onclick=spLoad;const rt=$('spRetry');if(rt)rt.onclick=()=>{SP.st='idle';spEnsure()};
+ mic.disabled=SP.st!=='ready'||SP.busy;
+ mic.textContent=rec?'■ Dừng':(SP.busy?'Đang chấm…':'● Nói');mic.classList.toggle('on',!!rec);
+ $('bMine').disabled=!mineURL[cur];$('bCmp').disabled=!mineURL[cur];
+}
+function spResult(r){
+ const n=v=>v==null?'?':Math.round(v);
+ let h='<div class="spsc"><span class="big">'+n(r.score)+'</span><span class="spdims"><span>Chính xác <b>'+n(r.accuracy)+'</b></span><span>Trôi chảy <b>'+n(r.fluency)+'</b></span><span>Ngữ điệu <b>'+n(r.prosody)+'</b></span></span></div>';
+ if(r.reasons&&r.reasons.length)h+='<div class="spwarn">Lần này có thể chưa chuẩn: '+esc(r.reasons.map(spReason).join('; '))+'.</div>';
+ const bad=r.words.filter(w=>w.bad);
+ h+='<div class="spd">'+(bad.length?bad.map(w=>{
+  const ph=w.phones.map(p=>p[1]?'<span class="ipa">/'+esc(p[0])+'/</span> nghe thành <span class="ipa">/'+esc(p[1])+'/</span>':'không nghe thấy <span class="ipa">/'+esc(p[0])+'/</span>');
+  return '<div><b>'+esc(w.word)+'</b> <span class="ipa">/'+esc(w.expected)+'/</span>: '+(w.missing?'có vẻ chưa đọc từ này':(ph.join(', ')||'âm chưa rõ'))+'</div>'}).join(''):'<div>Không có từ nào bị đánh dấu. Tốt lắm!</div>')+'</div>';
+ h+='<div class="spfine">Điểm cao nhất câu này: '+(spoken[cur]??'–')+' · chấm trong '+(r.ms.total/1000).toFixed(1).replace('.',',')+' giây</div>';
+ return h;
+}
+function trimSilence(x){
+ const F=320,nf=Math.floor(x.length/F);if(nf<3)return x;
+ const e=new Float32Array(nf);let peak=0;
+ for(let i=0;i<nf;i++){let s=0;for(let j=i*F;j<(i+1)*F;j++)s+=x[j]*x[j];e[i]=Math.sqrt(s/F);if(e[i]>peak)peak=e[i]}
+ const thr=Math.max(0.008,peak*0.08);let a=0,b=nf-1;
+ while(a<nf&&e[a]<thr)a++;while(b>a&&e[b]<thr)b--;
+ if(a>=b)return x;
+ const pad=Math.round(0.25*16000);
+ return x.slice(Math.max(0,a*F-pad),Math.min(x.length,(b+1)*F+pad));
+}
+async function micClick(){
+ if(rec){rec.finish('manual');return}
+ if(SP.st!=='ready'||SP.busy||!S[cur])return;
+ stopPlay();
+ let stream;
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}
+ catch(e){SP.msg='Không dùng được micro: hãy cho phép trang dùng micro trong cài đặt trình duyệt.';spRender();return}
+ const AC=window.AudioContext||window.webkitAudioContext,ac=new AC();try{await ac.resume()}catch(e){}
+ const an=ac.createAnalyser();an.fftSize=1024;ac.createMediaStreamSource(stream).connect(an);
+ const buf=new Float32Array(an.fftSize),chunks=[];
+ let mr;try{mr=new MediaRecorder(stream)}catch(e){stream.getTracks().forEach(t=>t.stop());SP.msg='Trình duyệt không ghi âm được.';spRender();return}
+ mr.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ const i=cur,t0=performance.now();let floor=1,spoke=false,last=0,ended=false;
+ const iv=setInterval(()=>{
+  an.getFloatTimeDomainData(buf);let q=0;for(let k=0;k<buf.length;k++)q+=buf[k]*buf[k];const rms=Math.sqrt(q/buf.length),t=performance.now()-t0;
+  if(t<350){floor=Math.min(floor,rms);return}
+  if(rms>Math.max(0.015,floor*3)){spoke=true;last=t}
+  if(spoke&&t-last>1100)finish('silence');else if(!spoke&&t>7000)finish('nospeech');else if(t>15000)finish('max');
+ },50);
+ function finish(why){
+  if(ended)return;ended=true;clearInterval(iv);
+  mr.onstop=async()=>{
+   stream.getTracks().forEach(t=>t.stop());try{ac.close()}catch(e){}
+   rec=null;
+   if(why==='cancel'){spRender();return}
+   if(why==='nospeech'){SP.msg='Chưa nghe thấy bạn nói. Bấm ● Nói và đọc to hơn hoặc lại gần micro.';spRender();return}
+   const blob=new Blob(chunks,{type:(chunks[0]&&chunks[0].type)||mr.mimeType||'audio/webm'});
+   spAssess(i,blob);
+  };
+  try{mr.stop()}catch(e){mr.onstop()}
+ }
+ rec={finish};SP.msg='';mr.start();spRender();
+}
+async function spAssess(i,blob){
+ const s=S[i];if(!s)return;
+ if(mineURL[i])URL.revokeObjectURL(mineURL[i]);mineURL[i]=URL.createObjectURL(blob);
+ SP.busy=true;spRender();
+ try{
+  const ab=await blob.arrayBuffer();
+  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+  const dec=await new Promise((res,rej)=>{const c=new OAC(1,1,16000);const p=c.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
+  let x=dec.numberOfChannels===1?dec.getChannelData(0).slice():(()=>{const o=new Float32Array(dec.length);for(let c=0;c<dec.numberOfChannels;c++){const d=dec.getChannelData(c);for(let k=0;k<o.length;k++)o[k]+=d[k]/dec.numberOfChannels}return o})();
+  x=trimSilence(x);
+  if(x.length<16000*0.4)throw new Error('bản ghi quá ngắn');
+  const tokens=s.w&&s.w.length?s.w.map(w=>w[2]):disp(s.t);
+  const id=++spSeq;
+  const r=await new Promise((res,rej)=>{spPending[id]={res,rej};spWorker().postMessage({type:'assess',id,samples:x,sentence:tokens.join(' '),tokens},[x.buffer])});
+  SPR[i]=r;
+  if(r.score!=null){const sc=Math.round(r.score);if(spoken[i]==null||sc>spoken[i])spoken[i]=sc;save()}
+  SP.msg='';
+ }catch(e){SP.msg='Không chấm được: '+e.message}
+ SP.busy=false;
+ renderList();if(i===cur)renderCard(true);else spRender();
+}
+function playMine(){const u=mineURL[cur];if(!u)return;stopPlay();const a=new Audio(u);a.play().catch(()=>{})}
+$('bMic').addEventListener('click',micClick);
+$('bMine').addEventListener('click',playMine);
+$('bCmp').addEventListener('click',()=>{if(!mineURL[cur])return;const s=S[cur];playRange(s.s,s.e,1,false);afterStop=playMine});
+
 /* ---------- updates: GitHub Pages and phones keep old copies for a while ---------- */
-const VERSION='2026.12.03-4';
+const VERSION='2026.12.05-1';
 $('ver').textContent=VERSION;
 async function checkUpdate(manual){
  try{
