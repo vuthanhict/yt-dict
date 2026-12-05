@@ -175,7 +175,13 @@ body.kb .vid,body.kb .modes{display:none}
 .wipa .dim{opacity:.6;font-size:16px}
 #wordSheet{max-height:min(62vh,calc(var(--vh,100dvh) - 20px))}
 .sent .w.sel{outline:2px solid var(--slate);outline-offset:1px}
-.wtap{margin:8px 0 4px}
+.taprow{margin:0 0 2px}
+.sent .w,.ipa .iw{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.sent .w.inseg,.ipa .iw.inseg{background:color-mix(in srgb,var(--slate) 16%,transparent)}
+.sent .w.inseg.on{background:var(--hl)}
+.segchip{display:flex;align-items:center;gap:8px;margin:-2px 0 10px;font-size:13px;color:var(--slate)}
+.segchip span{flex:1;min-width:0}
+.segchip button{min-height:30px;padding:0 10px;font-size:13px;flex:none}
 .wseg{padding:2px;border-radius:9px}.wseg button{min-height:30px;padding:0 12px;font-size:13px;font-weight:600;border-radius:7px}
 .wseg button[aria-pressed=true]{background:var(--slate);color:#fff;box-shadow:none}
 .wtop{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -215,7 +221,9 @@ body.kb .vid,body.kb .modes{display:none}
 
  <main id="scroll">
   <div class="card hide" id="card">
+   <div class="iphead taprow" id="tapRow"><span>Chạm vào từ</span><div class="seg wseg" role="group" aria-label="Chạm vào từ để"><button data-tap="word" aria-pressed="true" title="Chạm từ: nghe từ đó và mở từ điển">Tra từ</button><button data-tap="seg" aria-pressed="false" title="Chạm 1 từ: nghe từ đó đến hết câu · chạm thêm từ thứ 2: chỉ nghe khúc giữa hai từ">Chọn đoạn</button></div></div>
    <div class="sent" id="sent"></div>
+   <div class="segchip hide" id="segChip"><span id="segTxt"></span><button id="segX" aria-label="Bỏ chọn đoạn, nghe cả câu">✕ Cả câu</button></div>
    <div class="sp hide" id="spBox" aria-live="polite"><div class="spst" id="spStat"></div><div id="spRes"></div></div>
    <div class="iparow" id="ipaRow">
     <div class="iphead"><span>Phiên âm</span><div class="seg acc" role="group" aria-label="Giọng phiên âm"><button data-acc="uk" aria-pressed="false" title="Giọng Anh (British)">Anh</button><button data-acc="us" aria-pressed="true" title="Giọng Mỹ (American)">Mỹ</button></div></div>
@@ -322,7 +330,7 @@ body.kb .vid,body.kb .modes{display:none}
   </div>
   <p class="mut" style="font-size:12px;margin-top:14px">Phiên bản <span id="ver"></span> · <a href="#" id="verCheck" style="color:inherit">kiểm tra cập nhật</a></p>
   <p class="mut" style="font-size:12px;margin-top:10px">Chấm phát âm chạy ngay trên máy bằng <a href="https://github.com/OpenPronounce/OpenPronounce" target="_blank" rel="noopener" style="color:inherit">OpenPronounce</a> (AGPL-3.0, mã nguồn trong <a href="vendor/openpronounce/" style="color:inherit">vendor/openpronounce</a>); giọng của bạn không gửi đi đâu.</p>
-  <p class="mut kbd" style="font-size:13px;margin-top:14px">Phím tắt: R ghi âm (chế độ Nói) · Ctrl nghe lại · Space phát/dừng · Alt+L bật/tắt lặp · Enter kiểm tra · Alt+←/→ đổi câu · Alt+H gợi ý</p>
+  <p class="mut kbd" style="font-size:13px;margin-top:14px">Chạm từ: Tra từ hoặc Chọn đoạn (chạm 1 từ = từ đó đến hết câu, chạm từ thứ 2 = khúc giữa hai từ); nhấn giữ một từ để tra từ điển. Phím tắt: R ghi âm (chế độ Nói) · Ctrl nghe lại · Space phát/dừng · Alt+L bật/tắt lặp · Enter kiểm tra · Alt+←/→ đổi câu · Alt+H gợi ý</p>
  </div>
 </section>
 <section class="sheet" id="wordSheet" aria-label="Tra từ">
@@ -333,8 +341,7 @@ body.kb .vid,body.kb .modes{display:none}
   <p class="wvi" id="wVi"></p>
   <p class="wen" id="wEn"></p>
   <p class="wform" id="wForm"></p>
-  <div class="iphead wtap" id="wTap"><span>Chạm từ để phát</span><div class="seg wseg" role="group" aria-label="Chạm vào từ sẽ phát"><button id="wPlay" aria-pressed="true" title="Chỉ phát từ này">1 từ</button><button id="wFrom" aria-pressed="false" title="Phát từ đây đến hết câu">Hết câu</button></div></div>
-  <div class="row"><button id="wUS" class="tts">Giọng Mỹ</button><button id="wUK" class="tts">Giọng Anh</button></div>
+  <div class="row"><button id="wPlay">▶ Trong câu</button><button id="wUS" class="tts">Giọng Mỹ</button><button id="wUK" class="tts">Giọng Anh</button></div>
   <div class="row"><a class="lnk" id="wOxUK" target="_blank" rel="noopener">Oxford Anh (UK) ↗</a><a class="lnk" id="wOxUS" target="_blank" rel="noopener">Oxford Mỹ (US) ↗</a></div>
   <p class="mut" style="font-size:12px;margin:8px 0 0">Nghĩa và giải thích do AI soạn theo ngữ cảnh video; mở Oxford để xem mục từ đầy đủ.</p>
  </div>
@@ -357,10 +364,11 @@ const wide=()=>innerWidth>=900;
 
 /* ---------- state ---------- */
 let player=null,ready=false,vid=null,S=[],cur=0,done={},inputs={},marks=[],sheetSig=null,shown={};
-let GL={},wSel=null,spoken={},SPR={},mineURL={},afterStop=null;
+let GL={},wSel=null,seg=null,lp=null,spoken={},SPR={},mineURL={},afterStop=null;
 let stopAt=null,startAt=0,armed=false,loops=0,loopInf=false,laps=0,token=0,playing=false,kIdx=-1;
 const RATES=[0.5,0.75,1,1.25,1.5];
 const P=Object.assign({acc:'us',mode:'study',size:'lg',rate:1,rep:1,loop:false,gap:0.7,auto:true,ipa:true,vi:true,notes:true,stress:true,kara:true,wtap:'word'},store.get('ytd:prefs')||{});
+if(P.wtap!=='seg')P.wtap='word';
 const saveP=()=>store.set('ytd:prefs',P);
 
 /* ---------- viewport: keep the controls above the phone keyboard ---------- */
@@ -381,7 +389,7 @@ async function openVideo(id,rawText,sents,title){
  vid=id;ready=false;stopAt=null;
  const saved=store.get('dd:'+id)||{};
  sheetSig=saved.sig||null;
- S=saved.S||[];done=saved.done||{};inputs=saved.inputs||{};shown={};spoken=saved.sp||{};SPR={};mineURL={};cur=Math.min(saved.cur||0,Math.max(0,S.length-1));
+ S=saved.S||[];done=saved.done||{};inputs=saved.inputs||{};shown={};spoken=saved.sp||{};SPR={};mineURL={};seg=null;cur=Math.min(saved.cur||0,Math.max(0,S.length-1));
  $('raw').value=saved.raw||'';
  if(sents&&sents.length){
   const sig=JSON.stringify(sents);
@@ -415,7 +423,10 @@ function playRange(a,b,rep,loop){
  if(!ready)return;token++;loops=(rep||1)-1;loopInf=!!loop;laps=1;startAt=a;stopAt=b;armed=false;
  player.seekTo(Math.max(0,a),true);player.playVideo();playBtn();
 }
-function playSent(i){const s=S[i];if(s)playRange(s.s,s.e,P.rep,P.loop)}
+function segRange(i){const s=S[i];if(!s)return null;
+ if(i!==cur||!seg||!s.w||!s.w[seg.a]||!s.w[seg.b])return [s.s,s.e];
+ const nx=s.w[seg.b+1];return [Math.max(s.s,s.w[seg.a][0]/1000-0.06),nx?Math.min(s.e,(nx[0]-20)/1000):s.e]}
+function playSent(i){const r=segRange(i);if(r)playRange(r[0],r[1],P.rep,P.loop)}
 function stopPlay(){token++;afterStop=null;stopAt=null;loopInf=false;if(ready)player.pauseVideo();playBtn()}
 function busy(){return stopAt!=null||playing}
 function playBtn(){
@@ -578,10 +589,12 @@ function renderCard(keepRes){
  if(spr){const bad=new Set(),seen=new Set();spr.words.forEach(w=>{if(w.tok!=null){seen.add(w.tok);if(w.bad)bad.add(w.tok)}});
   se.querySelectorAll('.w').forEach((el,i)=>{if(seen.has(i))el.classList.add(bad.has(i)?'sp-bad':'sp-ok')})}
  $('spBox').classList.toggle('hide',P.mode!=='speak');if(P.mode==='speak')spRender();
+ $('tapRow').classList.toggle('hide',!(open&&s.w&&s.w.length));
  kIdx=-2;
  let ipa=ipaLine(s,P.acc);
  $('ipa').innerHTML=open&&P.ipa?ipaLine(s,P.acc,true):'';
  $('ipaRow').classList.toggle('hide',!(open&&P.ipa&&ipa));
+ segPaint();
  document.querySelectorAll('.acc button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.acc===P.acc));
  document.querySelectorAll('.lg-us').forEach(e=>e.classList.toggle('hide',P.acc!=='us'));
  document.querySelectorAll('.lg-uk').forEach(e=>e.classList.toggle('hide',P.acc!=='uk'));
@@ -625,7 +638,7 @@ function go(i,play){
  if(!S.length)return;
  inputs[cur]=$('inp').value;
  if(rec)rec.finish('cancel');
- cur=Math.max(0,Math.min(S.length-1,i));save();
+ const ni=Math.max(0,Math.min(S.length-1,i));if(ni!==cur)seg=null;cur=ni;save();
  if($('wordSheet').classList.contains('open'))closeSheets();
  renderCard();renderList();$('scroll').scrollTop=0;
  const el=$('list').children[cur];if(el)el.scrollIntoView({block:'nearest'});
@@ -700,7 +713,6 @@ $('lib').addEventListener('click',e=>{const b=e.target.closest('button[data-v]')
 $('libReload').addEventListener('click',loadLib);
 $('urlForm').addEventListener('submit',e=>{e.preventDefault();const id=getId($('url').value);if(!id){msg('libMsg','Link YouTube không hợp lệ');return}closeSheets();if(location.hash.slice(1)===id)loadVideo(id);else location.hash=id});
 const normW=w=>w.toLowerCase().replace(/[’‘`]/g,"'").replace(/[^\p{L}\p{N}_']+/gu,'').replace(/^'+|'+$/g,'');
-function playFrom(i){const s=S[cur];if(!s||!s.w||!s.w[i])return;playRange(s.w[i][0]/1000-0.06,s.e,1,false)}
 function playWord(i){const s=S[cur];if(!s||!s.w||!s.w[i])return;const w=s.w[i],nx=s.w[i+1];playRange(w[0]/1000-0.06,(nx?nx[0]-20:w[1]+120)/1000,1,false)}
 function lookup(form,ipaHere,i){
  const k=normW(form),g=GL[k],lemma=g?g[0]:bare(form);
@@ -720,20 +732,50 @@ function lookup(form,ipaHere,i){
  $('wOxUK').classList.toggle('ox',P.acc==='uk');$('wOxUS').classList.toggle('ox',P.acc!=='uk');
  const lks=$('wOxUK').parentNode;if(P.acc==='uk')lks.prepend($('wOxUK'));else lks.prepend($('wOxUS'));
  const tt=lks.previousElementSibling;if(P.acc==='uk')tt.insertBefore($('wUK'),$('wUS'));else tt.insertBefore($('wUS'),$('wUK'));
- $('wTap').classList.toggle('hide',i==null);wTapUI();
+ $('wPlay').classList.toggle('hide',i==null);
  if(!$('wordSheet').classList.contains('open'))openSheet('wordSheet');
 }
-$('ipa').addEventListener('click',e=>{
- const el=e.target.closest('.iw');if(!el)return;
- const tw=$('sent').querySelector('.w[data-i="'+el.dataset.i+'"]');if(tw)tw.click();
-});
-$('sent').addEventListener('click',e=>{
- const el=e.target.closest('.w');const s=S[cur];if(!el||!s||$('sent').classList.contains('masked'))return;
+/* ---------- word taps: dictionary or segment picking; long-press always opens the dictionary ---------- */
+function segPaint(){
+ const s=S[cur],on=!!(seg&&s&&s.w);
+ document.querySelectorAll('#sent .w,#ipa .iw').forEach(el=>{const i=+el.dataset.i;el.classList.toggle('inseg',on&&el.dataset.i!=null&&i>=seg.a&&i<=seg.b)});
+ $('segChip').classList.toggle('hide',!on||$('sent').classList.contains('masked'));
+ document.querySelectorAll('.taprow button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tap===P.wtap));
+ if(!on)return;
+ const last=seg.b===s.w.length-1,ws=s.w.slice(seg.a,seg.b+1).map(w=>w[2]);
+ const q=ws.length>6?ws.slice(0,3).join(' ')+' … '+ws.slice(-2).join(' '):ws.join(' ');
+ $('segTxt').innerHTML=seg.open?'Từ “<b>'+esc(s.w[seg.a][2])+'</b>” đến hết câu · chạm thêm 1 từ để chọn điểm cuối':'Đoạn: “<b>'+esc(q)+'</b>”'+(last?' (đến hết câu)':'');
+}
+function setSeg(v){seg=v;segPaint();if(P.mode==='speak')spRender()}
+function pickSeg(i){
+ const s=S[cur],n=s.w.length-1;
+ if(seg&&seg.open&&i!==seg.a)setSeg({a:Math.min(i,seg.a),b:Math.max(i,seg.a),open:false});
+ else if(!(seg&&seg.open&&i===seg.a))setSeg({a:i,b:n,open:i!==n});
+ playSent(cur);
+}
+function wordDict(el){
+ const s=S[cur];
  document.querySelectorAll('#sent .w.sel,#ipa .iw.sel').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');
  if(el.dataset.i!=null){const iw=$('ipa').querySelector('.iw[data-i="'+el.dataset.i+'"]');if(iw)iw.classList.add('sel')}
- if(el.dataset.i!=null&&s.w){const i=+el.dataset.i,w=s.w[i];(P.wtap==='from'?playFrom:playWord)(i);lookup(w[2],[w[3],w.length>7?w[6]:''],i)}
- else lookup(el.dataset.t||el.textContent,'',null);
+ if(el.dataset.i!=null&&s.w){const i=+el.dataset.i,w=s.w[i];return [i,()=>lookup(w[2],[w[3],w.length>7?w[6]:''],i)]}
+ return [null,()=>lookup(el.dataset.t||el.textContent,'',null)];
+}
+function tapWord(el,long){
+ const s=S[cur];if(!el||!s||$('sent').classList.contains('masked'))return;
+ if(P.wtap==='seg'&&!long&&el.dataset.i!=null&&s.w){closeSheets();pickSeg(+el.dataset.i);return}
+ const [i,show]=wordDict(el);if(!long&&i!=null)playWord(i);show();
+}
+const wordEl=t=>{const el=t.closest&&t.closest('#sent .w,#ipa .iw');if(!el)return null;return el.classList.contains('iw')?$('sent').querySelector('.w[data-i="'+el.dataset.i+'"]'):el};
+['sent','ipa'].forEach(id=>{const box=$(id);
+ box.addEventListener('pointerdown',e=>{const el=wordEl(e.target);if(!el||e.button>0)return;
+  lp={x:e.clientX,y:e.clientY,fired:false,t:setTimeout(()=>{lp.fired=true;if(navigator.vibrate)try{navigator.vibrate(15)}catch(_){}tapWord(el,true)},480)}});
+ box.addEventListener('pointermove',e=>{if(lp&&!lp.fired&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10){clearTimeout(lp.t);lp=null}});
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>box.addEventListener(ev,()=>{if(lp&&!lp.fired){clearTimeout(lp.t)}}));
+ box.addEventListener('contextmenu',e=>{if(wordEl(e.target))e.preventDefault()});
+ box.addEventListener('click',e=>{const el=wordEl(e.target);if(!el)return;if(lp&&lp.fired){lp=null;return}lp=null;tapWord(el,false)});
 });
+document.querySelectorAll('.taprow button').forEach(b=>b.addEventListener('click',()=>{P.wtap=b.dataset.tap;saveP();if(P.wtap==='word'&&seg&&seg.open)seg.open=false;if(P.wtap==='seg')closeSheets();segPaint()}));
+$('segX').addEventListener('click',()=>{setSeg(null);if(busy())playSent(cur)});
 const voices=()=>('speechSynthesis' in window)?speechSynthesis.getVoices():[];
 function say(lang){
  if(!wSel||!('speechSynthesis' in window))return;
@@ -744,9 +786,7 @@ function say(lang){
 if(!('speechSynthesis' in window))document.querySelectorAll('.tts').forEach(b=>b.classList.add('hide'));
 $('wUS').addEventListener('click',()=>say('en-US'));
 $('wUK').addEventListener('click',()=>say('en-GB'));
-function wTapUI(){$('wPlay').setAttribute('aria-pressed',P.wtap!=='from');$('wFrom').setAttribute('aria-pressed',P.wtap==='from')}
-$('wPlay').addEventListener('click',()=>{P.wtap='word';saveP();wTapUI();if(wSel&&wSel.i!=null)playWord(wSel.i)});
-$('wFrom').addEventListener('click',()=>{P.wtap='from';saveP();wTapUI();if(wSel&&wSel.i!=null)playFrom(wSel.i)});
+$('wPlay').addEventListener('click',()=>{if(wSel&&wSel.i!=null)playWord(wSel.i)});
 $('dictBar').addEventListener('submit',e=>{e.preventDefault();check()});
 $('inp').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();check()}});
 $('inp').addEventListener('input',()=>{inputs[cur]=$('inp').value;save();const t=$('inp');t.style.height='auto';t.style.height=Math.min(96,t.scrollHeight)+'px'});
@@ -850,10 +890,10 @@ function spRender(){
  else if(SP.st==='loading')stat=SP.stage==='init'?'Đang khởi động mô hình…':(SP.got?'Đang tải mô hình: '+(SP.got/1e6).toFixed(0)+' / '+(SP.total/1e6).toFixed(0)+' MB ('+spPct(SP.pct)+')':'Đang mở mô hình…');
  else if(SP.st==='error'){stat='Lỗi: '+SP.err;html='<button id="spRetry">Thử lại</button>'}
  else if(SP.st==='ready'){
-  stat=SP.busy?'Đang chấm…':(rec?'Đang nghe… đọc to câu trên, dừng nói là tự chấm.':SP.msg);
+  stat=SP.busy?'Đang chấm…':(rec?(seg?'Đang nghe… đọc to đoạn đang tô, dừng nói là tự chấm.':'Đang nghe… đọc to câu trên, dừng nói là tự chấm.'):SP.msg);
   const r=SPR[cur];
   if(r&&!rec&&!SP.busy)html=spResult(r);
-  else if(!r&&!rec&&!SP.busy&&!SP.msg)stat='Bấm ● Nói rồi đọc to câu trên. Nghe mẫu trước bằng ▶ Nghe.';
+  else if(!r&&!rec&&!SP.busy&&!SP.msg)stat=seg?'Bấm ● Nói rồi đọc to đoạn đang tô. Nghe mẫu trước bằng ▶ Nghe.':'Bấm ● Nói rồi đọc to câu trên. Nghe mẫu trước bằng ▶ Nghe.';
  }
  st.textContent=stat;res.innerHTML=html;
  const g=$('spGet');if(g)g.onclick=spLoad;const rt=$('spRetry');if(rt)rt.onclick=()=>{SP.st='idle';spEnsure()};
@@ -869,7 +909,7 @@ function spResult(r){
  h+='<div class="spd">'+(bad.length?bad.map(w=>{
   const ph=w.phones.map(p=>p[1]?'<span class="ipa">/'+esc(p[0])+'/</span> nghe thành <span class="ipa">/'+esc(p[1])+'/</span>':'không nghe thấy <span class="ipa">/'+esc(p[0])+'/</span>');
   return '<div><b>'+esc(w.word)+'</b> <span class="ipa">/'+esc(w.expected)+'/</span>: '+(w.missing?'có vẻ chưa đọc từ này':(ph.join(', ')||'âm chưa rõ'))+'</div>'}).join(''):'<div>Không có từ nào bị đánh dấu. Tốt lắm!</div>')+'</div>';
- h+='<div class="spfine">Điểm cao nhất câu này: '+(spoken[cur]??'–')+' · chấm trong '+(r.ms.total/1000).toFixed(1).replace('.',',')+' giây</div>';
+ h+='<div class="spfine">'+(r.seg?'Chấm riêng đoạn đã chọn (không tính vào điểm câu) · ':'')+'Điểm cao nhất câu này: '+(spoken[cur]??'–')+' · chấm trong '+(r.ms.total/1000).toFixed(1).replace('.',',')+' giây</div>';
  return h;
 }
 function trimSilence(x){
@@ -926,11 +966,13 @@ async function spAssess(i,blob){
   let x=dec.numberOfChannels===1?dec.getChannelData(0).slice():(()=>{const o=new Float32Array(dec.length);for(let c=0;c<dec.numberOfChannels;c++){const d=dec.getChannelData(c);for(let k=0;k<o.length;k++)o[k]+=d[k]/dec.numberOfChannels}return o})();
   x=trimSilence(x);
   if(x.length<16000*0.4)throw new Error('bản ghi quá ngắn');
-  const tokens=s.w&&s.w.length?s.w.map(w=>w[2]):disp(s.t);
+  const sg=i===cur&&seg&&s.w&&s.w.length?{a:seg.a,b:seg.b}:null;
+  const tokens=s.w&&s.w.length?s.w.slice(sg?sg.a:0,sg?sg.b+1:undefined).map(w=>w[2]):disp(s.t);
   const id=++spSeq;
   const r=await new Promise((res,rej)=>{spPending[id]={res,rej};spWorker().postMessage({type:'assess',id,samples:x,sentence:tokens.join(' '),tokens},[x.buffer])});
+  if(sg){r.words.forEach(w=>{if(w.tok!=null)w.tok+=sg.a});r.seg=sg}
   SPR[i]=r;
-  if(r.score!=null){const sc=Math.round(r.score);if(spoken[i]==null||sc>spoken[i])spoken[i]=sc;save()}
+  if(r.score!=null&&!sg){const sc=Math.round(r.score);if(spoken[i]==null||sc>spoken[i])spoken[i]=sc;save()}
   SP.msg='';
  }catch(e){SP.msg='Không chấm được: '+e.message}
  SP.busy=false;
@@ -939,10 +981,10 @@ async function spAssess(i,blob){
 function playMine(){const u=mineURL[cur];if(!u)return;stopPlay();const a=new Audio(u);a.play().catch(()=>{})}
 $('bMic').addEventListener('click',micClick);
 $('bMine').addEventListener('click',playMine);
-$('bCmp').addEventListener('click',()=>{if(!mineURL[cur])return;const s=S[cur];playRange(s.s,s.e,1,false);afterStop=playMine});
+$('bCmp').addEventListener('click',()=>{if(!mineURL[cur])return;const r=segRange(cur);playRange(r[0],r[1],1,false);afterStop=playMine});
 
 /* ---------- updates: GitHub Pages and phones keep old copies for a while ---------- */
-const VERSION='2026.12.05-4';
+const VERSION='2026.12.05-5';
 $('ver').textContent=VERSION;
 async function checkUpdate(manual){
  try{
